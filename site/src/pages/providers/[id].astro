@@ -184,7 +184,15 @@ const archiveSource = sources[0];
 const showArchivedDesc = !!p.description && p.description !== p.archive_reason;
 
 /* ---------- SEO ---------- */
-const pageTitle = archived ? `${p.name} free API: archived, free alternatives` : `${p.name} free API: limits, models and quick start`;
+// Titles use the name people search for when the catalog name differs (Gemini, not only Google AI Studio).
+const SEARCH_NAMES: Record<string, string> = {
+  'google-ai-studio': 'Gemini API (Google AI Studio)',
+  bigmodel: 'Zhipu GLM (BigModel)',
+};
+const searchName = SEARCH_NAMES[p.id] ?? p.name;
+const pageTitle = archived
+  ? `${searchName} free tier ended${alternatives.length ? `: ${alternatives.length} free API alternatives` : ''}`
+  : `${searchName} free tier: API rate limits and free models`;
 const pageDescription = providerMetaDescription(p, { modelCount: models.length, alternatives: alternatives.length });
 // Search results cut titles at about 60 characters; drop the site suffix when it would push past that.
 const brandedTitle = `${pageTitle} · Free LLM APIs`;
@@ -230,7 +238,7 @@ const modified = providerLastmod(p);
               <div class="phd-name"><h1 class="h1" id="page-title" tabindex="-1">{p.name}</h1><span class="pill pill-neutral"><span class="dot d-unknown" aria-hidden="true"></span>Archived</span></div>
               {showArchivedDesc && <p class="phd-desc">{p.description}</p>}
               {p.website_url && (
-                <p class="phd-acc"><a class="lnk muted" href={p.website_url} target="_blank" rel="noopener noreferrer">{shortHost(p.website_url)} ↗</a></p>
+                <p class="phd-acc"><a class="lnk muted" href={p.website_url} target="_blank" rel="noopener noreferrer" data-track-kind="website">{shortHost(p.website_url)} ↗</a></p>
               )}
             </div>
           </div>
@@ -311,8 +319,8 @@ const modified = providerLastmod(p);
           </div>
           {(p.signup_url || p.website_url) && (
             <div class="phd-acts">
-              {p.signup_url && <a class="btn btn-p" href={p.signup_url} target="_blank" rel="noopener noreferrer">Get API key ↗</a>}
-              {p.website_url && <a class="btn btn-t" href={p.website_url} target="_blank" rel="noopener noreferrer">Website ↗</a>}
+              {p.signup_url && <a class="btn btn-p" href={p.signup_url} target="_blank" rel="noopener noreferrer" data-track-kind="signup">Get API key ↗</a>}
+              {p.website_url && <a class="btn btn-t" href={p.website_url} target="_blank" rel="noopener noreferrer" data-track-kind="website">Website ↗</a>}
             </div>
           )}
         </div>

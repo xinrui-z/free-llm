@@ -26,6 +26,17 @@ if (dynamic && !process.env.CATALOG_API_URL && !process.env.PUBLIC_STATUS_WORKER
 const checkerBindingSetting = process.env.CATALOG_CHECKER_BINDING || 'on';
 if (!['on', 'off'].includes(checkerBindingSetting)) throw new Error(`CATALOG_CHECKER_BINDING must be "on" or "off", got "${checkerBindingSetting}"`);
 
+// Analytics (src/lib/analytics.ts) and search engine verification meta tags. Read from the shell or CI only
+// (vite.define below overrides any .env file), so local builds never report to the production property.
+/** @param {string} name */
+const publicEnv = name => (process.env[name] || '').trim();
+const analytics = publicEnv('PUBLIC_ANALYTICS_PROVIDER');
+if (!['', 'umami', 'debug'].includes(analytics)) throw new Error(`PUBLIC_ANALYTICS_PROVIDER must be "umami", "debug" or empty, got "${analytics}"`);
+if (analytics === 'umami' && !publicEnv('PUBLIC_ANALYTICS_SITE_ID')) throw new Error('PUBLIC_ANALYTICS_PROVIDER=umami needs PUBLIC_ANALYTICS_SITE_ID (the Umami website ID)');
+const publicDefines = Object.fromEntries(['PUBLIC_ANALYTICS_PROVIDER', 'PUBLIC_ANALYTICS_SITE_ID', 'PUBLIC_ANALYTICS_SRC',
+  'PUBLIC_GOOGLE_SITE_VERIFICATION', 'PUBLIC_BING_SITE_VERIFICATION']
+  .map(name => [`import.meta.env.${name}`, JSON.stringify(publicEnv(name))]));
+
 /**
  * `virtual:checker-binding` exports `checkerBinding()`, which resolves to the site Worker's CHECKER service
  * binding or undefined. Only a production dynamic build reads it, from `cloudflare:workers` (imported lazily
@@ -70,29 +81,42 @@ const providerLastmods = new Map(readdirSync(providersDir)
   .filter(f => f.endsWith('.json') && !f.startsWith('_'))
   .map(f => JSON.parse(readFileSync(new URL(f, providersDir), 'utf8')))
   .map(p => [p.id, providerLastmod(p)]));
+const catalogLastmod = [...providerLastmods.values()].filter(Boolean).sort().at(-1) ?? null;
+const CATALOG_PAGES = new Set(['/', '/models/', '/pricing/']);
 /** @param {import('@astrojs/sitemap').SitemapItem} item */
 const withLastmod = item => {
-  const id = new URL(item.url).pathname.match(/^\/providers\/([^/]+)\/$/)?.[1];
-  const lastmod = id ? providerLastmods.get(decodeURIComponent(id)) : null;
+  const path = new URL(item.url).pathname;
+  const id = path.match(/^\/providers\/([^/]+)\/$/)?.[1];
+  // Pages that list every provider change whenever any provider does.
+  const lastmod = id ? providerLastmods.get(decodeURIComponent(id)) : CATALOG_PAGES.has(path) ? catalogLastmod : null;
   return lastmod ? { ...item, lastmod } : item;
 };
+
+const site = process.env.PUBLIC_SITE_URL || 'https://free-llm-site.free-llm-status.workers.dev';
 
 // https://astro.build/config
 export default defineConfig({
   output: dynamic ? 'server' : 'static',
   adapter: cloudflare?.({ imageService: 'passthrough', prerenderEnvironment: 'node', ...testChecker }),
   session: false,
-  site: process.env.PUBLIC_SITE_URL || 'https://free-llm-site.free-llm-status.workers.dev',
+  site,
   // Both '/x' and '/x/' are served. Canonical URLs, JSON-LD and sitemaps use the
   // trailing-slash form produced by build.format 'directory' (see src/lib/site-url.ts).
   trailingSlash: 'ignore',
   // /providers/ only redirects to / (src/pages/providers/index.astro), so keep it out of the sitemap.
-  integrations: [sitemap({ filter: page => !/\/providers\/?$/.test(new URL(page).pathname), serialize: withLastmod })],
+  // Dynamic mode lists provider and family pages in the on-demand sitemap-providers.xml; the index links it
+  // so one sitemap submission in Search Console covers every page.
+  integrations: [sitemap({
+    filter: page => !/\/providers\/?$/.test(new URL(page).pathname),
+    serialize: withLastmod,
+    ...(dynamic ? { customSitemaps: [new URL('/sitemap-providers.xml', site).href] } : {}),
+  })],
   vite: {
     define: {
       'import.meta.env.CATALOG_DYNAMIC': JSON.stringify(dynamic),
       'import.meta.env.CATALOG_API_URL': JSON.stringify(process.env.CATALOG_API_URL || ''),
       'import.meta.env.CATALOG_CACHE_TTL_MS': JSON.stringify(cacheTtl),
+      ...publicDefines,
       ...(process.env.PUBLIC_STATUS_WORKER_URL ? { 'import.meta.env.PUBLIC_STATUS_WORKER_URL': JSON.stringify(process.env.PUBLIC_STATUS_WORKER_URL) } : {}),
     },
     ...(testCheckerEnvironments ? { environments: testCheckerEnvironments } : {}),

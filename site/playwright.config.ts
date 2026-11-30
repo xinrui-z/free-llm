@@ -17,6 +17,7 @@ export default defineConfig({
     url: 'http://127.0.0.1:4323',
     reuseExistingServer: false,
     stdout: 'pipe',
-    env: { PUBLIC_STATUS_WORKER_URL: 'https://status.test' },
+    // debug: analytics events go to window.__analytics, nothing is loaded or sent.
+    env: { PUBLIC_STATUS_WORKER_URL: 'https://status.test', PUBLIC_ANALYTICS_PROVIDER: 'debug' },
   },
 });
