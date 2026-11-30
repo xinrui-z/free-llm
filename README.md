@@ -181,6 +181,9 @@ The dev server reads `site/src/data/providers/` (aggregated by `index.ts`). For 
 | `CATALOG_CHECKER_BINDING` | Build env | `on` (default) or `off`; `off` builds a dynamic site that ignores the `CHECKER` binding and always uses `CATALOG_API_URL` |
 | `CATALOG_CACHE_TTL_MS` | Site Worker runtime variable (or build env) | Dynamic-mode per-isolate catalog cache, default 60000; `0` disables |
 | `PUBLIC_SITE_URL` | Repository variable / build env | Canonical site URL for canonical links, sitemap and `robots.txt` |
+| `ANALYTICS_PROVIDER` → `PUBLIC_ANALYTICS_PROVIDER` | Repository variable / build env | `umami` loads cookieless [Umami](https://umami.is) analytics (see `site/src/lib/analytics.ts`); empty (default) loads nothing; `debug` (e2e tests) records events in `window.__analytics` |
+| `ANALYTICS_SITE_ID` → `PUBLIC_ANALYTICS_SITE_ID` | Repository variable / build env | Umami website ID; required with `umami`. `PUBLIC_ANALYTICS_SRC` overrides the tracker script URL |
+| `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` → `PUBLIC_…` | Repository variable / build env | Content of the `google-site-verification` / `msvalidate.01` meta tags (Search Console, Bing Webmaster Tools) |
 | `CATALOG_ALLOW_EXPIRED` | Build env | `1` makes expired promotional prices warnings instead of errors (deploy and sync use this) |
 | `CATALOG_TEST_PORT` | Local e2e | Port of the dynamic suite's fake catalog API (default 4334) |
 | `PW_CHROME_PATH` | Local e2e | Use an installed Chrome instead of Playwright's Chromium |

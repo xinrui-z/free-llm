@@ -46,6 +46,13 @@ jobs:
           PUBLIC_STATUS_WORKER_URL: ${{ secrets.PUBLIC_STATUS_WORKER_URL }}
           CATALOG_MODE: ${{ vars.CATALOG_MODE }}
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          # Optional; all unset means no analytics script and no verification tags. They end up in the
+          # public HTML, so repository variables (not secrets) are enough. Only this build is deployed;
+          # the e2e builds below run without them.
+          PUBLIC_ANALYTICS_PROVIDER: ${{ vars.ANALYTICS_PROVIDER }}
+          PUBLIC_ANALYTICS_SITE_ID: ${{ vars.ANALYTICS_SITE_ID }}
+          PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          PUBLIC_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
       - run: npx playwright install --with-deps chromium
         working-directory: site
       - run: npm run test:e2e

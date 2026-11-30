@@ -41,7 +41,7 @@ const counts = {
 const recent = recentChanges(changelog, catalog);
 const linkable = JSON.stringify(catalog.map(p => ({ id: p.id, name: p.name })));
 
-const title = 'Free LLM APIs — Providers, Rate Limits and Live Status';
+const title = `Free LLM API List: ${total} Providers, Rate Limits and Live Status`;
 const description = `${total} LLM API providers with a recurring free tier: documented request limits, free models and base URLs, with live health checks.`;
 const home = siteURL(Astro.site);
 ---

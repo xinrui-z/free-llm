@@ -17,8 +17,8 @@ interface Props {
 }
 
 const {
-  title = 'Free LLM APIs — Real-time Status',
-  description = 'Real-time monitoring of free LLM API availability. Track OpenRouter, AIHubMix, BigModel and more — find free LLM APIs that are actually working.',
+  title = 'Free LLM API List — Providers, Rate Limits and Live Status',
+  description = 'A list of LLM APIs with a recurring free tier: published rate limits, free models, base URLs and live status for each provider.',
   ogImage = '/og-image.png',
   jsonLd,
   noindex = false
@@ -32,6 +32,18 @@ const catalog = Astro.locals.catalog;
 const catalogNotice = !catalog?.unavailable ? null
   : catalog.stale ? 'Live catalog is temporarily unavailable. Showing the last confirmed live directory; it may be out of date.'
   : 'Live catalog is temporarily unavailable. Showing the snapshot bundled at build time; it may be stale and recent additions may be missing.';
+
+// Analytics context (src/lib/analytics.ts): every event carries the page type, and the provider on its page.
+const path = Astro.url.pathname;
+const pageProvider = path.match(/^\/providers\/([^/]+)\/?$/)?.[1];
+const pageType = noindex ? '404'
+  : path === '/' ? 'home'
+  : pageProvider ? 'provider'
+  : /^\/models\/?$/.test(path) ? 'models'
+  : /^\/models\/[^/]+\/?$/.test(path) ? 'model_family'
+  : path.match(/^\/(pricing|configs|changelog)\/?$/)?.[1] ?? 'other';
+const env = import.meta.env;
+const umami = env.PUBLIC_ANALYTICS_PROVIDER === 'umami' && env.PUBLIC_ANALYTICS_SITE_ID;
 ---
 
 <!doctype html>
@@ -46,6 +58,8 @@ const catalogNotice = !catalog?.unavailable ? null
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="generator" content={Astro.generator} />
+    {env.PUBLIC_GOOGLE_SITE_VERIFICATION && <meta name="google-site-verification" content={env.PUBLIC_GOOGLE_SITE_VERIFICATION} />}
+    {env.PUBLIC_BING_SITE_VERIFICATION && <meta name="msvalidate.01" content={env.PUBLIC_BING_SITE_VERIFICATION} />}
 
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -89,13 +103,22 @@ const catalogNotice = !catalog?.unavailable ? null
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
     )}
+
+    <!-- Analytics: cookieless Umami, only on the production hostname; page views are sent by src/lib/analytics.ts. -->
+    {umami && (
+      <script is:inline defer data-analytics
+        src={env.PUBLIC_ANALYTICS_SRC || 'https://cloud.umami.is/script.js'}
+        data-website-id={env.PUBLIC_ANALYTICS_SITE_ID}
+        data-auto-track="false"
+        data-domains={new URL(siteBase).hostname}></script>
+    )}
   </head>
-  <body class="min-h-screen">
+  <body class="min-h-screen" data-page-type={pageType} data-page-provider={pageProvider}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-md focus:px-3 focus:py-2 focus:text-sm skip-link">Skip to content</a>
     <NavBar />
     <main id="main" tabindex="-1" class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
       {catalogNotice && (
-        <p role="status" class="catalog-notice">
+        <p role="status" class="catalog-notice" data-nosnippet>
           <span class="dot d-unknown" aria-hidden="true"></span><span>{catalogNotice}</span>
         </p>
       )}
@@ -137,8 +160,10 @@ const catalogNotice = !catalog?.unavailable ? null
     <script>
       import { initUI } from '../components/ui';
       import { startStatus } from '../lib/status-client';
+      import { initAnalytics } from '../lib/analytics';
       initUI();
       startStatus();
+      initAnalytics();
     </script>
   </body>
 </html>

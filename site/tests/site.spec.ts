@@ -61,6 +61,34 @@ test('model page reads live status and labels unpublished quotas honestly', asyn
   await expect(page.locator('body')).not.toContainText('∞');
   await expect(page.locator('.m-tbl, .m-list')).not.toContainText([/unlimited/i, /unlimited/i]);
 });
+// Test builds use PUBLIC_ANALYTICS_PROVIDER=debug: events land in window.__analytics and no tracker is loaded.
+const analyticsEvents = (page: Page) => page.evaluate(() => window.__analytics ?? []);
+test('analytics sends one page view without app parameters, plus copy and sign-up events', async ({page}) => {
+  await mock(page);
+  await page.goto('/providers/groq/?q=llama&utm_source=github');
+  await expect(page.locator('script[data-analytics]')).toHaveCount(0);
+  await expect.poll(() => analyticsEvents(page)).toContainEqual({ name: 'pageview', props: { url: '/providers/groq/?utm_source=github' } });
+  await page.getByRole('button', { name: 'Copy Base URL' }).click();
+  const signup = page.getByRole('link', { name: 'Get API key ↗' });
+  await signup.evaluate(a => a.addEventListener('click', e => e.preventDefault()));
+  await signup.click();
+  const events = await analyticsEvents(page);
+  expect(events.filter(e => e.name === 'pageview')).toHaveLength(1);
+  expect(events).toContainEqual({ name: 'copy', props: { page_type: 'provider', provider: 'groq', what: 'Base URL' } });
+  expect(events).toContainEqual({ name: 'outbound_click', props: { page_type: 'provider', provider: 'groq', kind: 'signup', host: 'console.groq.com' } });
+});
+test('analytics reports a settled search once, flagged when nothing matches', async ({page}) => {
+  await mock(page);
+  await page.goto('/');
+  await page.getByLabel('Search providers').fill('no-such-provider');
+  await expect.poll(() => analyticsEvents(page).then(e => e.filter(x => x.name === 'search')), { timeout: 5000 })
+    .toEqual([{ name: 'search', props: { page_type: 'home', surface: 'dir-q', q: 'no-such-provider', zero: true } }]);
+});
+test('analytics reports 404 pages', async ({page}) => {
+  await mock(page);
+  await page.goto('/no-such-page/');
+  await expect.poll(() => analyticsEvents(page)).toContainEqual({ name: 'page_not_found', props: { page_type: '404', path: '/no-such-page/' } });
+});
 test('numbers are formatted the same way everywhere: 8,000 TPM, 128K context', async ({page}) => {
   await page.route('https://status.test/**', route => route.abort());
   const groq = page.locator('[data-pt-row][data-provider-id="groq"]:visible');

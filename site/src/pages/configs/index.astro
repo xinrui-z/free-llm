@@ -256,7 +256,7 @@ const UNVERIFIED_FORMATS = new Set(['roo-code', 'cherry-studio', 'continue', 'op
             <div class="keyrow" data-tp-item={p.id}>
               <div class="pcard-1"><ProviderLogo provider={p} size={20} /><a class="lnk tools-kname" href={`/providers/${p.id}`}>{p.name}</a></div>
               <div class="cf-b"><span class="cf-v" id={`k-${p.id}`}>{env}</span><CopyButton from={`k-${p.id}`} label={`${p.name} API key variable`} toast="Variable name copied" /></div>
-              {url ? <a class="lnk tools-getkey tools-keylink" href={url} target="_blank" rel="noopener noreferrer">Get key ↗</a> : <span class="caption tools-keylink">No sign-up link</span>}
+              {url ? <a class="lnk tools-getkey tools-keylink" href={url} target="_blank" rel="noopener noreferrer" data-track-kind="signup" data-track-provider={p.id}>Get key ↗</a> : <span class="caption tools-keylink">No sign-up link</span>}
             </div>
           ))}
         </div>
