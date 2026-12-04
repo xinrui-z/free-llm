@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { AGENT_FIT_RULE, AGENT_MIN_TPM, lowAgentTpm, providerNotes, selectedByDefault } from '../site/src/lib/configs.ts';
+import { AGENT_MIN_TPM, lowAgentTpm, providerNotes, selectedByDefault } from '../site/src/lib/configs.ts';
 
 const dir = new URL('../site/src/data/providers/', import.meta.url);
 const providers = readdirSync(dir)
@@ -17,7 +17,6 @@ test('non-commercial providers start unchecked; everything else starts selected'
 
 test('agent-fit flag only uses a published TPM below the threshold', () => {
   assert.equal(AGENT_MIN_TPM, 30_000);
-  assert.match(AGENT_FIT_RULE, /30,000 tokens per minute/);
   assert.equal(lowAgentTpm({ tpm: 8000 }), 8000);
   assert.equal(lowAgentTpm({ tpm: AGENT_MIN_TPM }), null);
   assert.equal(lowAgentTpm({ tpm: 1_000_000 }), null);

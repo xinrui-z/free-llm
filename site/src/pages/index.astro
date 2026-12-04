@@ -91,9 +91,12 @@ const home = siteURL(Astro.site);
   <section class="sect dir-sect" aria-labelledby="dir-h">
     <div class="sect-head">
       <h2 class="h2" id="dir-h">All free providers</h2>
-      <span class="caption" id="dir-caption">{SORT_CAPTIONS[DEFAULT_SORT]}</span>
+      <!-- The sort select shows the order; this repeats it in words for screen readers. -->
+      <span class="sr-only" id="dir-caption" aria-live="polite">{SORT_CAPTIONS[DEFAULT_SORT]}</span>
     </div>
-    <div class="toolbar">
+    <!-- One toolbar: search | chips | count | sort. The chips column wraps inside itself, so chips appearing or
+         wrapping never move the search box or the sort control (layout in the <style> block below). -->
+    <div class="toolbar dir-toolbar">
       <SearchInput id="dir-q" label="Search providers" placeholder="Search provider or model ID" param="q" />
       <div class="chips" id="dir-chips" role="group" aria-label="Filter providers">
         <Chip name="pub" label="Published rate limit" count={counts.pub} hidden={counts.pub === total} data-track="filter" data-track-chip="pub" />
@@ -106,13 +109,13 @@ const home = siteURL(Astro.site);
         <Chip name="st-up" label="Up" count={0} data-live-only="" data-track="filter" data-track-chip="st-up" />
         <Chip name="st-issues" label="Issues" count={0} data-live-only="" data-track="filter" data-track-chip="st-issues" />
       </div>
+      <span class="count" id="dir-count" aria-live="polite"><span class="num">{total}</span> of <span class="num">{total}</span></span>
       <label class="sr-only" for="dir-sort">Sort providers</label>
       <select class="select" id="dir-sort">
         <option value="models" selected={DEFAULT_SORT === 'models'}>Sort: Most models</option>
         <option value="name" selected={DEFAULT_SORT === 'name'}>Sort: Name</option>
         <option value="tpm" selected={DEFAULT_SORT === 'tpm'}>Sort: Published rate limit</option>
       </select>
-      <span class="count" id="dir-count" aria-live="polite"><span class="num">{total}</span> of <span class="num">{total}</span></span>
     </div>
     {total > 0
       ? <ProviderTable providers={active} id="provider-table" />
@@ -211,10 +214,27 @@ const home = siteURL(Astro.site);
 </Layout>
 
 <style>
-  /* Two fixed rows on desktop: search, sort and count first; the filter chips get a full-width row of their own,
-     so adding a chip or a chip appearing/disappearing never moves the sort control. */
+  /* Wide screens: one row, search | chips | count | sort. Chips wrap inside their own column, so search and sort
+     never move. Mid widths: search, count and sort on the first row, chips on a full-width second row.
+     Phones keep the shared .toolbar flex layout (search, chip scroller, then sort and count). */
   @media (min-width: 768px) {
-    .dir-sect .toolbar .chips { order: 1; flex-basis: 100%; }
+    .dir-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 12px; }
+    .dir-toolbar .search { grid-column: 1; grid-row: 1; max-width: 340px; }
+    /* Pinned to the first line (not centred) so it stays level with search and sort when the chips wrap. */
+    .dir-toolbar .count { grid-column: 2; grid-row: 1; margin-left: 0; line-height: var(--ctl-h); }
+    .dir-toolbar .select { grid-column: 3; grid-row: 1; }
+    .dir-toolbar .chips { grid-column: 1 / -1; grid-row: 2; }
+  }
+  @media (min-width: 1200px) {
+    .dir-toolbar { grid-template-columns: 280px minmax(0, 1fr) auto auto; }
+    .dir-toolbar .search { max-width: none; }
+    .dir-toolbar .chips { grid-column: 2; grid-row: 1; }
+    .dir-toolbar .count { grid-column: 3; }
+    .dir-toolbar .select { grid-column: 4; }
+  }
+  /* Phones: sort first, count at the right end of the same line (count comes first in the DOM for the grid). */
+  @media (max-width: 767px) {
+    .dir-toolbar .count { order: 1; }
   }
   .dir-live { margin: 8px 0 0; }
   .dir-live:empty { display: none; }

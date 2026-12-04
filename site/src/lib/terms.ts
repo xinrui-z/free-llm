@@ -8,10 +8,8 @@
  * NIM), so copy for this tag must name both rather than claim the narrower "non-commercial only".
  */
 export const TAG_NON_COMMERCIAL = 'non-commercial';
-/** Full label for TAG_NON_COMMERCIAL, used on /configs (note and YAML comment). */
+/** Full label for TAG_NON_COMMERCIAL, used on /configs (checkbox title, manual cards and YAML comment). */
 export const NON_COMMERCIAL_LABEL = 'Non-commercial / non-production use only';
-/** Same claim, short enough for the one-line /configs provider checkbox at phone width. */
-export const NON_COMMERCIAL_SHORT = 'Non-commercial / non-prod';
 /** The provider's official docs say free-tier prompts/outputs may be used to improve its products. */
 export const TAG_TRAINS_ON_FREE_DATA = 'free-tier-data-used';
 /**

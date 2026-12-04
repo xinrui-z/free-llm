@@ -96,9 +96,12 @@ test('filter chips stay put while filtering and the sort control keeps its place
   const sortBox = async () => (await page.locator('#dir-sort').boundingBox())!;
   const before = await shown();
   const sortBefore = await sortBox();
-  // Chips sit on their own row below search and sort.
+  // At 1440px search, chips and sort share one row, with sort at the right end.
+  const searchBox = (await page.locator('#dir-q').boundingBox())!;
   const chipsBox = (await page.locator('#dir-chips').boundingBox())!;
-  expect(chipsBox.y).toBeGreaterThan(sortBefore.y + sortBefore.height - 1);
+  expect(Math.abs(chipsBox.y - searchBox.y)).toBeLessThan(4);
+  expect(Math.abs(sortBefore.y - searchBox.y)).toBeLessThan(4);
+  expect(sortBefore.x).toBeGreaterThan(chipsBox.x);
   await page.locator('[data-chip="cn"]').click();
   await expect(page.locator('[data-chip="cn"]')).toHaveAttribute('aria-pressed', 'true');
   // Narrowing the list never hides other chips (they only get new counts) and never moves the sort control.
