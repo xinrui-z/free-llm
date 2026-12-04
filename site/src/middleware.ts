@@ -58,7 +58,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 // Search and AI crawlers, so Workers Logs show what they fetch: query `ev = "crawl"` in the Cloudflare dashboard.
 // Only on-demand pages pass through here; prerendered files (robots.txt, sitemaps, 404) are served as assets.
-const CRAWLERS = /Googlebot|Google-InspectionTool|GoogleOther|bingbot|DuckDuckBot|YandexBot|Baiduspider|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|PerplexityBot/i;
+// Includes the main Chinese search and AI crawlers (Baidu, ByteDance, Sogou, 360, Shenma/Yisou, Huawei Petal).
+const CRAWLERS = /Googlebot|Google-InspectionTool|GoogleOther|bingbot|DuckDuckBot|YandexBot|Baiduspider|Bytespider|Sogou|360Spider|YisouSpider|PetalBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|PerplexityBot/i;
 function logCrawl(request: Request, path: string, status: number, catalog: App.Locals['catalog']) {
   const bot = CRAWLERS.exec(request.headers.get('user-agent') ?? '')?.[0];
   if (!bot) return;

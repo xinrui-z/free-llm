@@ -5,7 +5,7 @@
   "base_url": "https://api.mistral.ai/v1",
   "signup_url": "https://console.mistral.ai",
   "website_url": "https://mistral.ai",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/mistral.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/mistral.svg",
   "status": "archived",
   "latency_ms": null,
   "rpm": null,

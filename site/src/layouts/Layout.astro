@@ -1,9 +1,19 @@
 ---
+// Self-hosted web fonts (no fonts.googleapis.com: slow or blocked in some regions). Latin subset, only the
+// weights global.css uses; each @font-face keeps font-display: swap.
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+// Body text face, preloaded so the first paint does not wait for the stylesheet to reference it.
+import interRegular from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import '../styles/global.css';
 import NavBar from '../components/NavBar.astro';
 import Toast from '../components/Toast.astro';
 import { getProviders } from '../lib/providers';
 import { DEFAULT_SITE, siteURL } from '../lib/site-url';
+import { CHANGELOG_FEED_PATH } from '../lib/changelog-feed';
 const providers = getProviders(Astro.locals);
 const REPO = 'https://github.com/xinrui-z/free-llm';
 
@@ -51,9 +61,7 @@ const umami = env.PUBLIC_ANALYTICS_PROVIDER === 'umami' && env.PUBLIC_ANALYTICS_
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="preload" href={interRegular} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -64,6 +72,7 @@ const umami = env.PUBLIC_ANALYTICS_PROVIDER === 'umami' && env.PUBLIC_ANALYTICS_
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalURL} />}
+    <link rel="alternate" type="application/atom+xml" title="Free LLM APIs changelog" href={siteURL(Astro.site, CHANGELOG_FEED_PATH)} />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -148,6 +157,7 @@ const umami = env.PUBLIC_ANALYTICS_PROVIDER === 'umami' && env.PUBLIC_ANALYTICS_
           <ul>
             <li><a class="lnk" href={`${REPO}/blob/main/docs/automatic-catalog.md`} target="_blank" rel="noopener noreferrer">Methodology ↗</a></li>
             <li><a class="lnk" href={REPO} target="_blank" rel="noopener noreferrer">Data repository ↗</a></li>
+            <li><a class="lnk" href={CHANGELOG_FEED_PATH}>Changelog feed (Atom)</a></li>
             <li><a class="lnk" href="/changelog.json">Changelog feed (JSON)</a></li>
           </ul>
         </div>

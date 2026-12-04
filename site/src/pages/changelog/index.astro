@@ -5,6 +5,7 @@ import Chip from '../../components/Chip.astro';
 import { siteURL } from '../../lib/site-url';
 import { getProviders } from '../../lib/providers';
 import { archiveDate } from '../../lib/format';
+import { CHANGELOG_FEED_PATH } from '../../lib/changelog-feed';
 import changelog from '../../data/changelog.json';
 import { buildView, type ChangeEntry, type ProviderIndex } from './_changelog-view';
 
@@ -49,6 +50,7 @@ const TONE_DOT = { ok: 'd-active', warn: 'd-degraded', err: 'd-dead' } as const;
         <Chip name="all" label="All" count={view.total} pressed />
         {view.chips.map(c => <Chip name={c.kind} label={c.label} count={c.count} />)}
       </div>
+      <p class="caption cl-feeds"><a class="lnk" href={CHANGELOG_FEED_PATH} type="application/atom+xml" title="Rebuilt on each deploy. Outages, recoveries and new free models recorded by live checks show on this page first.">Atom feed</a>{' · '}<a class="lnk" href="/changelog.json" type="application/json">JSON</a>{' · updated on deploy'}</p>
     </div>
 
     <div id="changelog-list">
@@ -78,6 +80,8 @@ const TONE_DOT = { ok: 'd-active', warn: 'd-degraded', err: 'd-dead' } as const;
 
 <style>
   #cl-toolbar[hidden], #cl-empty[hidden] { display: none; }
+  /* Feed links sit at the right end of the chip row; they wrap under the chips on narrow screens. */
+  .cl-feeds { margin: 0 0 0 auto; white-space: nowrap; }
 </style>
 
 <style is:global>

@@ -104,6 +104,8 @@ const autoTip = 'Synced from the provider\'s live API on each catalog sync; the 
 const pageTip = 'Read daily from the provider\'s official pricing page and applied automatically; the date shows when this price last changed.';
 const search = (r: PriceRow) => `${r.model.id} ${r.model.name ?? ''} ${r.provider.name} ${r.provider.id}`.toLowerCase();
 const promoTip = (d: string) => `Promotional price until ${d}. The standard rate applies after that.`;
+// Catalog model status only; no retirement date is implied beyond what the provider's pricing page says.
+const DEPRECATED_TIP = 'The provider lists this model as deprecated. Check its pricing page before relying on this rate.';
 const freeTitle = (r: PriceRow) => r.free === 'other' ? `${r.provider.name} has a free tier, but this model is paid only` : undefined;
 const sourceTitle = (r: PriceRow) => (r.checkedAt ? `Source checked ${r.checkedAt}` : 'Price source');
 const rowData = (r: PriceRow, i: number) => ({
@@ -210,6 +212,7 @@ const sortHeaders = [
               <td>
                 <div class="pr-id">
                   <span class="mono" title={r.model.id}>{r.shortId}</span>
+                  {r.model.status === 'deprecated' && <span class="tag" title={DEPRECATED_TIP}>Deprecated</span>}
                   {r.validUntil && <button type="button" class="pill pill-accent pr-promo" data-tip={promoTip(r.validUntil)} aria-label={promoTip(r.validUntil)}>Promo to <span class="date">{r.validUntil}</span></button>}
                 </div>
               </td>
@@ -256,6 +259,7 @@ const sortHeaders = [
         <div class:list={['srow', { 'pr-arch': r.archived }]} {...rowData(r, i)} hidden={r.archived}>
           <div class="idline">
             <span class="mono" title={r.model.id}>{r.shortId}</span>
+            {r.model.status === 'deprecated' && <span class="tag" title={DEPRECATED_TIP}>Deprecated</span>}
             {r.validUntil && <button type="button" class="pill pill-accent pr-promo" data-tip={promoTip(r.validUntil)} aria-label={promoTip(r.validUntil)}>Promo to <span class="date">{r.validUntil}</span></button>}
           </div>
           <div class="facts">

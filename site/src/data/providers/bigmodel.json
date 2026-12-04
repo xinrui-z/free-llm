@@ -5,7 +5,7 @@
   "base_url": "https://open.bigmodel.cn/api/paas/v4",
   "signup_url": "https://open.bigmodel.cn/usercenter/apikeys",
   "website_url": "https://bigmodel.cn",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/Zhipu.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/Zhipu.svg",
   "status": "active",
   "latency_ms": null,
   "rpm": null,
@@ -103,6 +103,11 @@
       "label": "Official free model prices and context limits",
       "url": "https://docs.bigmodel.cn/cn/guide/start/pricing",
       "checked_at": "2026-11-16"
+    },
+    {
+      "label": "Official quick start: Chinese-language docs, API served from open.bigmodel.cn",
+      "url": "https://docs.bigmodel.cn/cn/guide/start/quick-start",
+      "checked_at": "2026-12-03"
     }
   ]
 }

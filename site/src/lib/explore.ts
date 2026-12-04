@@ -1,10 +1,13 @@
 // Home page "Explore" dimensions. Every row is computed from catalog fields by a rule that is printed next to it,
 // so a reader can check it. No row uses a subjective label ("best", "fastest", "most reliable"): rankings only
 // exist where the data has a number to rank by, and providers without that number are never ranked.
+// Rows are ordered by the task a reader arrives with (coding, long context, vision, reasoning, where it can be
+// used), then the catalog-wide dimensions (model count, rate limits, API shape, live availability).
 // Explicit .ts extensions: this module also runs directly under Node in tests/capabilities.test.mjs.
 import { contextToNumber, formatCount, formatTokens, limitsOf } from './format.ts';
 import { CODING_TOKENS, hasCapability, type CapabilityKey } from './capabilities.ts';
 import { compareByTpm } from '../components/provider-table.ts';
+import { isChinaAvailable, isNonCommercial } from './terms.ts';
 
 /** "Long context" threshold, in tokens (a documented context window of at least this many tokens). */
 export const LONG_CONTEXT_TOKENS = 256_000;
@@ -42,6 +45,9 @@ function byMatches(active: ExploreProvider[], pick: (m: ExploreModel) => boolean
     .map(x => ({ label: x.p.name, value: plural(x.n, unit), href: providerHref(x.p) }));
 }
 
+/** Providers ranked by how many free models they list, ties in catalog order. */
+const byModelCount = (active: ExploreProvider[]) => byMatches(active, () => true, 'model');
+
 const countModels = (active: ExploreProvider[], pick: (m: ExploreModel) => boolean) =>
   active.reduce((n, p) => n + p.models.filter(m => listable(m) && pick(m)).length, 0);
 
@@ -63,7 +69,7 @@ export function exploreRows(providers: ExploreProvider[]): ExploreRow[] {
     rule: 'Active free models each provider lists (deprecated and safety-classifier models excluded).',
     count: countModels(active, () => true),
     unit: 'model listings',
-    leaders: byMatches(active, () => true, 'model'),
+    leaders: byModelCount(active),
     href: '/?sort=models#dir-h',
   };
 
@@ -112,6 +118,30 @@ export function exploreRows(providers: ExploreProvider[]): ExploreRow[] {
     href: '/?oai=1#dir-h',
   };
 
+  // Usage terms come from catalog tags (lib/terms.ts). Both rows list matching providers by free model count
+  // (counted as in "Most free models"), a number every provider has, so "first" never means "recommended".
+  const cn = active.filter(p => isChinaAvailable(p));
+  const china: ExploreRow = {
+    key: 'china',
+    label: 'Usable from mainland China',
+    rule: 'Catalog tags the provider as reachable from mainland China without a proxy (documented by the provider, or a mainland operator serving the API from a .cn endpoint). Listed by number of free models, ties in catalog order.',
+    count: cn.length,
+    unit: `of ${active.length} providers`,
+    leaders: byModelCount(cn),
+    href: '/?cn=1#dir-h',
+  };
+
+  const unrestricted = active.filter(p => !isNonCommercial(p));
+  const commercial: ExploreRow = {
+    key: 'no-commercial-restriction',
+    label: 'No commercial-use restriction listed',
+    rule: "Catalog records no non-commercial restriction for the provider's free tier. This is not a licence check: read the provider's terms before commercial use. Listed by number of free models, ties in catalog order.",
+    count: unrestricted.length,
+    unit: `of ${active.length} providers`,
+    leaders: byModelCount(unrestricted),
+    href: '/?com=1#dir-h',
+  };
+
   const availability: ExploreRow = {
     key: 'availability',
     label: 'API availability',
@@ -124,12 +154,14 @@ export function exploreRows(providers: ExploreProvider[]): ExploreRow[] {
   };
 
   return [
-    mostModels,
-    rateLimits,
     capRow(active, 'coding', 'Coding models', `Catalog lists code as a model capability, or the model name contains ${CODING_TOKENS.join(', ')} (name hint, not verified).`, 'coding'),
     longContext,
     capRow(active, 'vision', 'Vision input', "Provider's model catalog lists image input.", 'vision'),
     capRow(active, 'reasoning', 'Reasoning models', 'Documented reasoning flag, or a reasoning name such as thinking, R1 or Z1 (name hint, not verified).', 'reasoning'),
+    china,
+    commercial,
+    mostModels,
+    rateLimits,
     openai,
     availability,
   ];

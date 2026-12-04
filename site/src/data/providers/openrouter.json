@@ -5,7 +5,7 @@
   "base_url": "https://openrouter.ai/api/v1",
   "signup_url": "https://openrouter.ai/keys",
   "website_url": "https://openrouter.ai",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/openrouter.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/openrouter.svg",
   "status": "active",
   "latency_ms": null,
   "rpm": null,
@@ -15,8 +15,6 @@
   "tags": [
     "aggregator",
     "openai-compatible",
-    "deepseek",
-    "llama",
     "function-call"
   ],
   "top_models": [

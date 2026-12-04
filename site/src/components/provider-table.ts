@@ -1,6 +1,16 @@
 // Client + server helpers for ProviderTable.astro. Import on the client from a page script:
 //   import { arrangeProviderTable } from '../components/provider-table';
+// No imports and plain TypeScript only: tests run this module directly under Node (type stripping).
 export type ProviderSort = 'tpm' | 'name' | 'models' | 'latency';
+
+/**
+ * The directory's default order. "models" (free models listed, most first; ties in catalog order) because it
+ * is the one sortable value every provider has, so the default view ranks all of them by something the reader
+ * can see in the Models column. "tpm" ranked by published rate limits, which most providers do not publish, so
+ * the default view was mostly an unranked tail; "name" is complete but tells the reader nothing about the
+ * free tier. ?sort=tpm (and the TPM header) still gives the rate-limit view.
+ */
+export const DEFAULT_SORT: ProviderSort = 'models';
 
 export const GROUPS = {
   published: { key: 'published', label: 'Published rate limit' },
@@ -13,10 +23,13 @@ export const GROUPS = {
   },
 } as const;
 
+/** Hover text of the muted "Non-commercial" tag on directory rows and provider cards. */
+export const NON_COMMERCIAL_NOTE = "The catalog records this provider's free tier as limited to non-commercial or non-production use. See the provider page for its terms.";
+
 export const SORT_CAPTIONS: Record<ProviderSort, string> = {
   tpm: 'Sorted by published rate limit (TPM, then RPM)',
   name: 'Sorted by name',
-  models: 'Sorted by number of free models',
+  models: 'Sorted by number of free models, most first',
   latency: 'Sorted by last probe latency',
 };
 
@@ -25,24 +38,30 @@ interface SortKey { tpm: number | null; rpm: number | null; order: number }
 export const compareByTpm = (a: SortKey, b: SortKey) =>
   (b.tpm ?? -1) - (a.tpm ?? -1) || (b.rpm ?? -1) - (a.rpm ?? -1) || a.order - b.order;
 
-const num = (v: string | undefined) => (v === undefined || v === '' ? null : Number(v));
-const key = (el: HTMLElement): SortKey => ({ tpm: num(el.dataset.tpm), rpm: num(el.dataset.rpm), order: Number(el.dataset.order) });
+/** Everything a sort reads from a row. `latency` is null when there is no live value (sorts last). */
+export interface RowKey extends SortKey { name: string; models: number; latency: number | null }
 
-function comparator(sort: ProviderSort) {
-  if (sort === 'name') return (a: HTMLElement, b: HTMLElement) => (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '');
-  if (sort === 'models') return (a: HTMLElement, b: HTMLElement) => Number(b.dataset.models) - Number(a.dataset.models) || key(a).order - key(b).order;
-  // data-latency is written by status-client.ts on every [data-provider-id]; '' = no value (sorts last).
-  if (sort === 'latency') return (a: HTMLElement, b: HTMLElement) =>
-    (num(a.dataset.latency) ?? Infinity) - (num(b.dataset.latency) ?? Infinity) || key(a).order - key(b).order;
-  return (a: HTMLElement, b: HTMLElement) => compareByTpm(key(a), key(b));
+/** One comparator for the server render and the client, so both arrange rows the same way. */
+export function compareRows(sort: ProviderSort, a: RowKey, b: RowKey): number {
+  if (sort === 'name') return a.name.localeCompare(b.name) || a.order - b.order;
+  if (sort === 'models') return b.models - a.models || a.order - b.order;
+  if (sort === 'latency') return (a.latency ?? Infinity) - (b.latency ?? Infinity) || a.order - b.order;
+  return compareByTpm(a, b);
 }
+
+const num = (v: string | undefined) => (v === undefined || v === '' ? null : Number(v));
+// data-latency is written by status-client.ts on every [data-provider-id]; '' = no value.
+const key = (el: HTMLElement): RowKey => ({
+  tpm: num(el.dataset.tpm), rpm: num(el.dataset.rpm), order: Number(el.dataset.order),
+  name: el.dataset.name ?? '', models: Number(el.dataset.models) || 0, latency: num(el.dataset.latency),
+});
 
 /**
  * Filter, sort and (for sort "tpm" on a grouped table) regroup the desktop rows and mobile cards together.
  * `match(row)` decides visibility from the row's data-* attributes. Returns the number of visible providers.
  */
 export function arrangeProviderTable(root: HTMLElement, opts: { match?: (row: HTMLElement) => boolean; sort?: ProviderSort } = {}): number {
-  const sort = opts.sort ?? 'tpm';
+  const sort = opts.sort ?? DEFAULT_SORT;
   const grouped = root.dataset.grouped === 'true' && sort === 'tpm';
   let visible = 0;
   for (const container of root.querySelectorAll<HTMLElement>('[data-pt-body], [data-pt-cards]')) {
@@ -55,7 +74,7 @@ export function arrangeProviderTable(root: HTMLElement, opts: { match?: (row: HT
       if (ok) shown++;
     }
     visible = shown;
-    const sorted = rows.slice().sort(comparator(sort));
+    const sorted = rows.slice().sort((a, b) => compareRows(sort, key(a), key(b)));
     if (grouped) {
       const pub = sorted.filter(r => r.dataset.pub === 'true');
       const rest = rows.filter(r => r.dataset.pub !== 'true').sort((a, b) => key(a).order - key(b).order);

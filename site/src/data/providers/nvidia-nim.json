@@ -5,7 +5,7 @@
   "base_url": "https://integrate.api.nvidia.com/v1",
   "signup_url": "https://build.nvidia.com/settings/api-keys",
   "website_url": "https://build.nvidia.com",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/nvidia.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/nvidia.svg",
   "status": "active",
   "latency_ms": null,
   "rpm": null,
@@ -17,6 +17,7 @@
     "thinking",
     "function-call",
     "non-commercial",
+    "free-tier-data-used",
     "multi-model"
   ],
   "top_models": [
@@ -129,7 +130,7 @@
   "geo_restrictions": [],
   "api_key_env": "NVIDIA_NIM_API_KEY",
   "context_window": "1M",
-  "quota_note": "Free hosted API access is for NVIDIA Developer Program members for the duration of program membership, limited to prototyping, research, development and testing. Rate limits vary per model and are not published; your own limit is shown in your build.nvidia.com account. NVIDIA's API Trial Terms of Service (v. 2025-09-19, section 1.4) reserve the right to limit access by time, request count or credits. Production use requires an NVIDIA AI Enterprise license.",
+  "quota_note": "Free hosted API access is for NVIDIA Developer Program members for the duration of program membership, limited to prototyping, research, development and testing. Rate limits vary per model and are not published; your own limit is shown in your build.nvidia.com account. NVIDIA's API Trial Terms of Service (v. 2025-09-19, section 1.4) reserve the right to limit access by time, request count or credits; section 3.3 says NVIDIA collects User Content and Generated Content to improve NVIDIA products and services, including AI models. Production use requires an NVIDIA AI Enterprise license.",
   "pricing_note": "Hosted endpoints are a free trial for NVIDIA Developer Program members with no per-token paid rate; production use requires an NVIDIA AI Enterprise license priced per GPU.",
   "sources": [
     {
@@ -150,7 +151,7 @@
     {
       "label": "NVIDIA API Trial Terms of Service",
       "url": "https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf",
-      "checked_at": "2026-11-19"
+      "checked_at": "2026-12-03"
     }
   ]
 }

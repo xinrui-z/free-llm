@@ -124,20 +124,53 @@ export function firstSentence(text: string | null | undefined): string {
   return m ? m[0] : s;
 }
 
+/** Sentences per tooltip note, and the length past which no further sentence is added. */
+export const TIP_SENTENCES = 3;
+export const TIP_MAX_CHARS = 320;
+
+/**
+ * Sentences of a provider note. A sentence ends at . ! or ? followed by a space and a capital letter, quote or
+ * parenthesis (or the end), so "v. 2025-09-19", "e.g. a" and "Gemini 3.8" do not split one. Empty → [].
+ */
+export function sentences(text: string | null | undefined): string[] {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return [];
+  return (s.match(/.+?(?:[.!?](?= [A-Z"'“(]|$)|$)/g) ?? [s]).map(x => x.trim()).filter(Boolean);
+}
+
+/**
+ * Leading whole sentences of a provider note, for tooltips: up to `max` sentences (split by sentences()),
+ * stopping before one that would take the text past `maxChars` (the first sentence is always kept). Never cuts
+ * mid-sentence. Empty → ''.
+ */
+export function leadSentences(text: string | null | undefined, max = TIP_SENTENCES, maxChars = TIP_MAX_CHARS): string {
+  const all = sentences(text);
+  if (!all.length) return '';
+  let out = all[0];
+  for (const next of all.slice(1, Math.max(1, max))) {
+    const joined = `${out} ${next}`;
+    if (joined.length > maxChars) break;
+    out = joined;
+  }
+  return out;
+}
+
 export interface Limits {
   rpm: number | null;
   tpm: number | null;
   /** True when at least one of rpm / tpm is a published number. */
   published: boolean;
-  /** First sentence of quota_note ('' when there is none). */
+  /** First sentence of quota_note ('' when there is none), for one-line captions. */
   note: string;
+  /** Leading sentences of quota_note (leadSentences), for <NotPublished note>: a tooltip must not drop terms. */
+  tip: string;
 }
 
 /** Request limits of a provider or model. Never fills in a missing value. */
 export function limitsOf(x: { rpm?: number | null; tpm?: number | null; quota_note?: string | null }): Limits {
   const rpm = typeof x.rpm === 'number' && Number.isFinite(x.rpm) ? x.rpm : null;
   const tpm = typeof x.tpm === 'number' && Number.isFinite(x.tpm) ? x.tpm : null;
-  return { rpm, tpm, published: rpm != null || tpm != null, note: firstSentence(x.quota_note) };
+  return { rpm, tpm, published: rpm != null || tpm != null, note: firstSentence(x.quota_note), tip: leadSentences(x.quota_note) };
 }
 
 /** Meta descriptions longer than this are cut in search results. */

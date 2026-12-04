@@ -1,11 +1,12 @@
 ---
 // The "not disclosed" convention. Muted Inter 12px with a dotted underline; hover, focus or tap shows a
-// tooltip with the first sentence of the provider note (ui.ts handles [data-tip]). It is a <button>, so
-// NEVER place it inside an <a> (cards use plain muted text + .qnote instead).
+// tooltip with the leading sentences of the provider note (up to three whole sentences, never cut
+// mid-sentence, so usage terms later in the note are not dropped; ui.ts handles [data-tip]). It is a
+// <button>, so NEVER place it inside an <a> (cards use plain muted text + .qnote instead).
 // variant "dash": a muted "—" for a single missing cell next to disclosed ones (e.g. Cohere TPM).
-import { NOT_PUBLISHED, NOT_PUBLISHED_NOTE, firstSentence } from '../lib/format';
+import { NOT_PUBLISHED, NOT_PUBLISHED_NOTE, leadSentences } from '../lib/format';
 interface Props {
-  /** Provider/model note; only its first sentence is shown. */
+  /** Provider/model note (the full quota_note, or limitsOf().tip); its leading sentences are shown. */
   note?: string | null;
   /** Visible text (default "Not disclosed"). Ignored for variant "dash". */
   label?: string;
@@ -13,7 +14,7 @@ interface Props {
   class?: string;
 }
 const { note, label = NOT_PUBLISHED, variant = 'text', class: className } = Astro.props;
-const tip = firstSentence(note) || (variant === 'dash' ? 'Not disclosed by the provider' : NOT_PUBLISHED_NOTE);
+const tip = leadSentences(note) || (variant === 'dash' ? 'Not disclosed by the provider' : NOT_PUBLISHED_NOTE);
 ---
 <button
   type="button"

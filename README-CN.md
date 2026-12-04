@@ -20,15 +20,16 @@
 
 | 页面 | 说明 |
 |------|------|
-| `/` | 服务商目录：先是按规则计算的“探索”表（免费模型最多、已公布限额最高、编程、长上下文、视觉、推理、OpenAI 兼容、实时可用性），再列出全部免费服务商（支持搜索、筛选和排序），以及最近变更 |
+| `/` | 服务商目录：先是按规则计算的“探索”表（编程、长上下文、视觉、推理、中国大陆可用、未记录商用限制、免费模型最多、已公布限额最高、OpenAI 兼容、实时可用性），再按免费模型数量列出全部免费服务商（支持搜索、筛选和排序；筛选包括“China direct” `?cn=1` 和“No commercial restriction listed” `?com=1`，二者都读取使用条款标签），以及最近变更 |
 | `/providers` | 跳转到 `/` 并保留查询参数（动态模式返回 301；静态模式用 JS 或 meta refresh 跳转） |
-| `/providers/{id}` | 详情页：按指标和适用范围列出的限额（RPM、TPM、RPD、TPD 等）、模型列表、资料来源、代码示例、每日探测历史 |
+| `/providers/{id}` | 详情页：按指标和适用范围列出的限额（RPM、TPM、RPD、TPD 等）、使用条款（商用限制、免费层数据使用、中国大陆访问；没有值表示未记录）、模型列表、资料来源、代码示例、每日探测历史 |
 | `/models` | 按模型家族浏览免费服务商与已公布额度；可按视觉、推理、编程、256K+ 上下文和已公布限额筛选（支持深链：`?cap=vision,reasoning&long=1&pub=1&provider=groq`） |
 | `/models/{family}` | 单个模型家族（如 `/models/glm/`）在各服务商上的免费服务；只为有 2 家以上服务商或 3 条以上免费记录的家族生成 |
 | `/pricing` | 对比有官方来源和核实日期的 token 价格，按币种分组 |
-| `/configs` | Tools：为选中的服务商生成 LiteLLM 配置，并给出填进 Open WebUI、LobeChat、Cursor 的参数 |
+| `/configs` | Tools：为选中的服务商生成 LiteLLM 配置；给出填进 Open WebUI、LobeChat、Cursor、Cline、Roo Code、Cherry Studio、Continue 和 OpenCode 的 Base URL、模型 ID 和密钥变量名；另有兼容性表格，列出每个工具的支持程度，包括暂不提供配置的工具（Claude Code、Codex CLI）。免费层限定非商用的服务商默认不勾选；已公布 TPM 低于 30,000 的服务商会标注“可能不够 coding agent 使用” |
 | `/changelog` | 服务商状态变更与模型更新记录 |
 | `/changelog.json` | 机器可读的变更日志，按日期从新到旧 |
+| `/changelog.xml` | 同一份变更日志的 Atom 订阅源（最近 50 条），供 RSS 阅读器订阅 |
 | `/data/status_summary.json` | 目录计数（`total` 为 active 服务商数，徽章使用此值），不含探测健康状态 |
 
 ---
@@ -38,8 +39,9 @@
 - **健康检查** — 动态模式：checker cron 每 15 分钟运行一次，按各服务商预算抽样探测模型；旧版模式：每个服务商每小时检查一次
 - **90 天每日探测历史** — 每格对应一天，按服务商独立展示
 - **目录自动维护** — 定时采集官方模型 API，只写入有实际变化的内容（[说明](docs/automatic-catalog.md)）
-- **自动变更日志** — 自动记录模型/服务商增删和状态变化；手写条目保存在 `site/src/data/changelog.json`
-- **Tools** — 为选中的服务商下载 LiteLLM YAML 配置，或复制 Cursor、LobeChat、Open WebUI 需要的 Base URL、模型 ID 和密钥变量名
+- **自动变更日志** — 自动记录模型/服务商增删和状态变化；手写条目保存在 `site/src/data/changelog.json`。可通过 `/changelog.xml` 的 Atom 源订阅
+- **使用条款** — 服务商详情页、目录筛选和 Tools 页会显示免费层是否限定非商用、服务商是否可能使用免费层数据、API 是否有文档说明可在中国大陆直连，全部来自附有来源的使用条款标签
+- **Tools** — 为选中的服务商下载 LiteLLM YAML 配置，或复制 Open WebUI、LobeChat、Cursor、Cline、Roo Code、Cherry Studio、Continue 和 OpenCode 需要的 Base URL、模型 ID 和密钥变量名（以 `site/src/pages/configs/index.astro` 中的 `COMPAT` 列表为准）。非商用服务商默认不勾选，判断规则印在页面上（`site/src/lib/configs.ts`）
 - **OpenAI 兼容接口** — 所有收录服务商均支持 `/v1/chat/completions` 格式
 
 ---
@@ -50,7 +52,13 @@
 
 证据要求：
 
-- `sources` 为可选字段：官方 HTTPS 链接、说明文字和 `checked_at` 日期，供维护者留档，站点上不显示。填写时必须非空且合法。
+- `sources` 为可选字段：官方 HTTPS 链接、说明文字和 `checked_at` 日期。这些链接会显示在站点上：服务商详情页把它们列为限额和使用条款的依据，已归档服务商的提示也会链接第一条来源。填写时必须非空且合法。
+- 使用条款用标签记录（在线 catalog API 会带上 `tags`，所以不需要新增字段）。每个标签都要有官方依据，写在 `quota_note`、`pricing_note`、`catalog_note` 或某条来源里：
+  - `non-commercial`：服务商把免费额度限定为非商用、评估、测试或非生产用途。
+  - `free-tier-data-used`：服务商说明免费层的输入或输出可能被用于改进其产品或训练模型。
+  - `china-available`：在中国大陆无需代理即可访问其 API。证据须是以下两者之一：服务商文档明确说明；或官方文档显示 API 由中国大陆运营方通过大陆（`.cn`）域名提供。请把该页面加入 `sources`。
+
+  文档没有写明时不加标签；缺少标签表示“未记录”，不表示“允许”。站点通过 `site/src/lib/terms.ts` 读取这些标签。
 - 缺失、空白或布尔类型的价格一律不视为 0。模型 API 中 `:free`/`-free` 后缀本身不构成证据；自动判定免费还需要明确的零计费值。
 - RPM/TPM 为 `null` 表示未公布或取决于账号，不代表无限，站点显示为 “Not disclosed”。每日上限（RPD、TPD）和按月的额度或 token 预算写进 `quota_note`；官方页面给出明确数字时，同时写进带适用范围的 `limits`。不要据此换算出 TPM。
 - 模型能力只来自目录数据（`modalities`，或有文档依据的 `capabilities` 标记）。仅从模型名称推测的能力（如 “-thinking”“coder”）显示为虚线的“名称提示”标签；模型家族标签不会让某个模型被标记为具备该能力。缺失的 modalities 显示为 “Not disclosed”，不会默认当作 text。
@@ -60,12 +68,12 @@
 
 ## 贡献指南
 
-静态模式下，每个 provider 都是 [`site/src/data/providers/`](site/src/data/providers/) 目录下的独立 JSON 文件。新增或修改服务商时，编辑（或创建）对应文件，然后提交 Pull Request。CI 在每次 PR 时自动运行校验。动态模式下，这些文件是在线目录的初始数据和故障回退快照，维护者会定期把在线目录导出回这个目录。
+静态模式下，每个 provider 都是 [`site/src/data/providers/`](site/src/data/providers/) 目录下的独立 JSON 文件。新增或修改服务商时，编辑（或创建）对应文件，然后提交 Pull Request。CI 在每次 PR 时自动运行校验。线上站点使用动态模式，这些文件是在线目录的初始数据和故障回退快照：合并后的改动要等维护者同步到在线目录后才会在线上生效，维护者也会定期把在线目录导出回这个目录。
 
 ### 步骤
 
 1. Fork 本仓库
-2. **新增 provider** — 创建 `site/src/data/providers/<id>.json`（字段见下方），并将 `<id>` 追加到 `_order.json` 中以控制展示顺序
+2. **新增 provider** — 创建 `site/src/data/providers/<id>.json`（字段见下方），并将 `<id>` 按服务商名称的字母序加入 `_order.json`（目录按名称字母序排列，不置顶任何服务商）
 3. **修改 provider** — 编辑对应的 `site/src/data/providers/<id>.json`
 4. 本地运行 `npm run validate`
 5. 提交 Pull Request
@@ -137,7 +145,7 @@
 
 `api_key_env` 只是 checker 的 secret 名称，站点上不会显示。代码示例和 Tools 配置里的密钥变量名由服务商 ID 推出：转成大写，非字母数字的连续字符换成 `_`，再加 `_API_KEY`（例如 `google-ai-studio` → `GOOGLE_AI_STUDIO_API_KEY`）。从 2026-11-24 起所有服务商都按这条规则，所以 Google AI Studio 的示例里变量名从 `GOOGLE_API_KEY` 改成了 `GOOGLE_AI_STUDIO_API_KEY`，API Key 本身不变。
 
-**可用标签：** `openai-compatible` · `aggregator` · `multi-provider` · `china-available` · `vision` · `thinking` · `function-call` · `deepseek` · `llama` · `embedding`
+**可用标签：** `openai-compatible` · `aggregator` · `multi-provider` · `multi-model` · `fast-inference` · `vision` · `thinking` · `reasoning` · `function-call` · `code` · `embedding` · `embed` · `rag` · `rerank`，以及使用条款标签 `non-commercial` · `free-tier-data-used` · `china-available`（见上文证据要求）。`deepseek`、`llama` 这类模型家族标签，只有在列出的免费模型属于该家族时才会显示在服务商页面上；该家族不再有免费模型时，请删除这个标签。
 
 ### 提交前检查
 
@@ -175,12 +183,15 @@ npm run dev                       # http://localhost:4321
 
 | 变量 | 设置位置 | 用途 |
 |------|----------|------|
-| `CATALOG_MODE` | 仓库 variable / 构建环境 | `static`（默认）或 `dynamic`，其他值会导致构建失败 |
+| `CATALOG_MODE` | 仓库 variable / 构建环境 | `static`（未设置时的默认值）或 `dynamic`，其他值会导致构建失败。线上站点使用 `dynamic` 模式 |
 | `PUBLIC_STATUS_WORKER_URL` | 仓库 secret / 构建环境 / `site/.env.local` | 浏览器读取状态和变更日志的 checker 地址；动态模式下也是 catalog 的兜底地址 |
 | `CATALOG_API_URL` | 站点 Worker 运行时变量（或构建环境） | 站点 Worker 没有 `CHECKER` 服务绑定时（`astro dev`，或用 `CATALOG_CHECKER_BINDING=off` 构建），动态渲染通过 HTTP 读取的 catalog API 地址，默认使用 `PUBLIC_STATUS_WORKER_URL` |
 | `CATALOG_CHECKER_BINDING` | 构建环境 | `on`（默认）或 `off`；设为 `off` 时，动态站点忽略 `CHECKER` 绑定，始终使用 `CATALOG_API_URL` |
 | `CATALOG_CACHE_TTL_MS` | 站点 Worker 运行时变量（或构建环境） | 动态模式下每个隔离实例的目录缓存时间，默认 60000，`0` 表示不缓存 |
 | `PUBLIC_SITE_URL` | 仓库 variable / 构建环境 | 站点正式地址，用于 canonical、sitemap 和 `robots.txt` |
+| `ANALYTICS_PROVIDER` → `PUBLIC_ANALYTICS_PROVIDER` | 仓库 variable / 构建环境 | 设为 `umami` 时加载不使用 Cookie 的 [Umami](https://umami.is) 统计（见 `site/src/lib/analytics.ts`）；为空（默认）时不加载；`debug`（e2e 测试用）把事件记录到 `window.__analytics` |
+| `ANALYTICS_SITE_ID` → `PUBLIC_ANALYTICS_SITE_ID` | 仓库 variable / 构建环境 | Umami 网站 ID，使用 `umami` 时必填。`PUBLIC_ANALYTICS_SRC` 可覆盖统计脚本地址 |
+| `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` → `PUBLIC_…` | 仓库 variable / 构建环境 | `google-site-verification` / `msvalidate.01` meta 标签的内容（Search Console、Bing Webmaster Tools） |
 | `CATALOG_ALLOW_EXPIRED` | 构建环境 | 设为 `1` 时促销价过期只报 warning（部署和同步使用） |
 | `CATALOG_TEST_PORT` | 本地 e2e | 动态测试中假 catalog API 的端口（默认 4334） |
 | `PW_CHROME_PATH` | 本地 e2e | 使用本机 Chrome，而不是 Playwright 自带的 Chromium |
@@ -191,7 +202,7 @@ npm run dev                       # http://localhost:4321
 
 本项目运行在 Cloudflare 免费套餐内。
 
-### 静态模式（默认）
+### 静态模式（构建默认值）
 
 ```bash
 npm ci --prefix site
@@ -205,7 +216,7 @@ cd site && npx wrangler pages deploy dist --project-name=your-project-name
 
 页面在 Cloudflare Workers 上按请求渲染，目录来自 catalog API（`GET /api/catalog`），新增服务商无需重新构建。设置 `CATALOG_MODE=dynamic` 即可。`free-llm-site` Worker 通过 [`site/wrangler.jsonc`](site/wrangler.jsonc) 里的 `CHECKER` 服务绑定读取 `free-llm-checker` 的目录：同一账号下的 `workers.dev` Worker 之间不能直接用 HTTP 互相请求，所以要先部署 checker。浏览器仍然通过 HTTPS 直接请求 checker 公开的 `/api/status` 和 `/api/changelog`。没有绑定时（`astro dev`），站点改用 `CATALOG_API_URL`。生产构建在本地预览时也带着这个绑定，本机没有运行 `free-llm-checker` 时会显示内置快照；构建时设 `CATALOG_CHECKER_BINDING=off`，预览才会读取 `CATALOG_API_URL`。目录不可用或数据无效时，页面先回退到最近一次校验通过的目录，再回退到打包的 provider JSON，并显示提示。
 
-切换到动态模式后，站点地址是 https://free-llm-site.free-llm-status.workers.dev，旧地址 https://free-llm-apis.pages.dev 会 301 跳转过去（见 [`redirect/`](redirect/README.md)）。本 README 顶部的链接在正式切换时再改。
+线上站点以动态模式运行在 https://free-llm-site.free-llm-status.workers.dev，旧地址 https://free-llm-apis.pages.dev 会 301 跳转过去（见 [`redirect/`](redirect/README.md)）。
 
 ### GitHub Actions 密钥
 

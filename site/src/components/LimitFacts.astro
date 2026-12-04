@@ -34,11 +34,11 @@ const rpm = formatCount(L.rpm), tpm = formatCount(L.tpm);
   <div class:list={['lf', size === 'large' ? 'lf-lg' : 'lf-c', className]}>
     {L.published ? (
       <>
-        <div><span class="lf-l">Requests/min</span><span class="lf-v">{rpm ? <span class="num">{rpm}</span> : <NotPublished note={L.note} />}</span></div>
-        <div><span class="lf-l">Tokens/min</span><span class="lf-v">{tpm ? <span class="num">{tpm}</span> : <NotPublished note={L.note} />}</span></div>
+        <div><span class="lf-l">Requests/min</span><span class="lf-v">{rpm ? <span class="num">{rpm}</span> : <NotPublished note={L.tip} />}</span></div>
+        <div><span class="lf-l">Tokens/min</span><span class="lf-v">{tpm ? <span class="num">{tpm}</span> : <NotPublished note={L.tip} />}</span></div>
       </>
     ) : (
-      <div class="span2"><span class="lf-l">Request limits</span><span class="lf-v"><NotPublished note={L.note} label={size === 'large' ? 'Not disclosed by the provider' : 'Not disclosed · see provider terms'} /></span></div>
+      <div class="span2"><span class="lf-l">Request limits</span><span class="lf-v"><NotPublished note={L.tip} label={size === 'large' ? 'Not disclosed by the provider' : 'Not disclosed · see provider terms'} /></span></div>
     )}
     <div><span class="lf-l">Max context</span><span class="lf-v">{ctx ? <span class="num" title={ctx.title}>{ctx.text}</span> : <NotPublished note={NO_CONTEXT_NOTE} />}</span></div>
     {size === 'large' && <div><span class="lf-l">Free models</span><span class="lf-v"><span class="num">{formatCount(models)}</span></span></div>}

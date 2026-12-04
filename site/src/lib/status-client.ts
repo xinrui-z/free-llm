@@ -1,7 +1,7 @@
 // Progressive live status. Pages render complete without the status API; everything below only
 // fills in hooks once a snapshot arrives. All API text is written with textContent (never innerHTML).
 // Contract: /tmp/site-redesign/foundation.md ("Live status").
-import { DETAIL_NOTES, DETAIL_WORDS, normalizeStatus, probeDetail, providerProbeError, type HealthStatus, type ProbeResult, type StatusSnapshot } from './status';
+import { DETAIL_NOTES, DETAIL_WORDS, NOTICE_PENDING_TEXT, NOTICE_UNAVAILABLE_TEXT, normalizeStatus, probeDetail, providerProbeError, type HealthStatus, type ProbeResult, type StatusSnapshot } from './status';
 import { formatLatency, formatRelative } from './format';
 
 /** Reader-facing detail of a provider: its own error, else the newest fresh error of one of its models. */
@@ -25,7 +25,6 @@ export interface StatusInfo {
 export const STATUS_WORDS: Record<HealthStatus, string> = { active: 'Operational', degraded: 'Degraded', dead: 'Service unavailable', unknown: 'Unknown' };
 const COUNT_WORDS: Record<HealthStatus, string> = { active: 'up', degraded: 'degraded', dead: 'unavailable', unknown: 'unknown' };
 const ORDER: HealthStatus[] = ['active', 'degraded', 'dead', 'unknown'];
-const UNAVAILABLE_TEXT = 'Live health checks are unavailable. Showing documented limits from official sources.';
 
 let snapshot: StatusSnapshot | undefined;
 let info: StatusInfo = { state: 'unavailable', configured: true, attempted: false, lastSeen: null, hasLatency: false };
@@ -74,6 +73,14 @@ function renderNotice(node: HTMLElement, data: StatusSnapshot | undefined) {
   const text = node.querySelector<HTMLElement>('[data-sn-text]');
   const right = node.querySelector<HTMLElement>('[data-sn-right]');
   if (!text) return;
+  // Until the first request settles, keep the neutral server-rendered line: nothing is known yet.
+  if (!info.attempted) {
+    dotSlot?.replaceChildren();
+    if (right) right.textContent = '';
+    text.textContent = NOTICE_PENDING_TEXT;
+    return;
+  }
+  node.closest('[data-sn-pending]')?.removeAttribute('data-sn-pending');
   const providerId = node.dataset.statusProvider;
   const p = providerId ? data?.providers.find(x => x.id === providerId) : undefined;
   dotSlot?.replaceChildren();
@@ -115,8 +122,8 @@ function renderNotice(node: HTMLElement, data: StatusSnapshot | undefined) {
     text.textContent = `Health data is out of date${ago ? ` (last check ${ago})` : ''}. Status is shown as unknown.`;
     return;
   }
-  text.textContent = UNAVAILABLE_TEXT;
-  if (info.attempted) text.append(el('span', 'muted', ` · Last successful check: ${formatRelative(info.lastSeen) ?? 'never'}`));
+  text.textContent = NOTICE_UNAVAILABLE_TEXT;
+  text.append(el('span', 'muted', ` · Last successful check: ${formatRelative(info.lastSeen) ?? 'never'}`));
 }
 
 function render(data: StatusSnapshot) {

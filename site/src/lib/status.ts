@@ -1,4 +1,12 @@
 export type HealthStatus = 'active' | 'degraded' | 'dead' | 'unknown';
+
+/**
+ * Status notice text. PENDING is the server-rendered default: no request has been made yet, so it must never
+ * claim an outage. UNAVAILABLE is shown only after a status request actually failed (or monitoring is not
+ * configured for the build).
+ */
+export const NOTICE_PENDING_TEXT = 'Checking live health…';
+export const NOTICE_UNAVAILABLE_TEXT = 'Live health checks are unavailable. Showing documented limits from official sources.';
 export interface ProbeResult {
   id: string;
   status: HealthStatus;

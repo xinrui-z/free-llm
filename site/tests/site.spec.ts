@@ -323,7 +323,10 @@ test('Tools YAML only includes the selected providers', async ({page}) => {
   await mock(page);
   await page.goto('/configs');
   const yaml = page.locator('code#t-yaml');
-  for (const p of active) await expect(yaml).toContainText(p.base_url);
+  // Non-commercial free tiers start unchecked (lib/configs.ts selectedByDefault); everything else starts selected.
+  const nonCommercial = (p: { tags?: string[] }) => (p.tags ?? []).includes('non-commercial');
+  for (const p of active.filter(p => !nonCommercial(p))) await expect(yaml).toContainText(p.base_url);
+  for (const p of active.filter(nonCommercial)) await expect(yaml).not.toContainText(p.base_url);
   await page.locator('#t-none').click();
   await page.locator('input[data-tp="groq"]').check({ force: true });
   await expect(page.locator('#t-selcount')).toContainText('1');

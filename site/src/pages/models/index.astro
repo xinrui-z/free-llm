@@ -23,6 +23,7 @@ import { classifyModels, isListableModel, type ModelFamily } from '../../data/mo
 import { familyPages, familyPath } from '../../lib/families';
 import type { Provider, ProviderModel } from '../../data/providers';
 import { sortModels } from '../../../../scripts/lib/catalog-validation.mjs';
+import { isNonCommercial } from '../../lib/terms';
 
 const providers = getProviders(Astro.locals) as Provider[];
 const activeProviders = providers.filter(p => p.status === 'active');
@@ -137,6 +138,8 @@ const folded = (g: Group, sm: boolean) => { const n = foldOf(g, sm); return n > 
 const moreLabel = (g: Group, n: number) => `Show ${g.rows.length - n} more${g.f ? ` ${g.f.name}` : ''}`;
 const limitTip = (x: Listing) => `${x.p.name} does not publish this limit.`;
 const NCOL = 7;
+// Same muted tag as the provider page's Terms facts: the provider's free tier is non-commercial (catalog tag).
+const NC_TIP = 'Free tier restricted to non-commercial or non-production use. See the provider page for its terms.';
 // Vendor groups are generated for models that no named family matches yet.
 const AUTO_NOTE = 'new models grouped by vendor';
 
@@ -236,6 +239,7 @@ const familyPageIds = new Set(familyPages(activeProviders).map(f => f.family.id)
                         <StatusSlot providerId={x.p.id} />
                         <ProviderLogo provider={x.p} size={16} />
                         <a class="lnk m-nowrap" href={`/providers/${x.p.id}/`}>{x.p.name}</a>
+                        {isNonCommercial(x.p) && <span class="tag tag-o" title={NC_TIP}>Non-commercial</span>}
                       </div>
                     </td>
                     <td class="r">{x.rpm != null ? <span class="num">{formatCount(x.rpm)}</span> : <NotPublished variant="dash" note={limitTip(x)} />}</td>
@@ -293,6 +297,7 @@ const familyPageIds = new Set(familyPages(activeProviders).map(f => f.family.id)
                     </div>
                     <div class="facts">
                       <span class="m-prov"><StatusSlot providerId={x.p.id} liveOnly /><a class="lnk" href={`/providers/${x.p.id}/`}>{x.p.name}</a></span>
+                      {isNonCommercial(x.p) && <span class="tag tag-o" title={NC_TIP}>Non-commercial</span>}
                       {x.rpm != null && <><span class="sep" aria-hidden="true">·</span><span><span class="num">{formatCount(x.rpm)}</span> RPM</span></>}
                       {x.tpm != null && <><span class="sep" aria-hidden="true">·</span><span><span class="num">{formatCount(x.tpm)}</span> TPM</span></>}
                       {x.pub && (x.tpm == null || x.rpm == null) && <><span class="sep" aria-hidden="true">·</span><span>{x.rpm == null ? 'RPM' : 'TPM'} not disclosed</span></>}

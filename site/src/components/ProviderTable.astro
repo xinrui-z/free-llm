@@ -2,8 +2,10 @@
 // The directory table. Desktop (>= md): <table class="tbl"> with whole-row links; below md: a stacked list of
 // ProviderRow cards rendered from the same data. Both carry identical data-* hooks so one script filters both
 // (see arrangeProviderTable in ./provider-table.ts). Pass active providers in catalog order.
-// Default arrangement = sort "tpm": group 1 "Published rate limit" (any RPM or TPM; TPM desc, then RPM desc), group 2
-// "Limits set per account or model" (catalog order). Latency column is live-only (status-client fills it).
+// The server renders the arrangement for `sort` (default DEFAULT_SORT, see provider-table.ts) so the page reads the
+// same without JS. Sort "tpm" groups rows: group 1 "Published rate limit" (any RPM or TPM; TPM desc, then RPM desc),
+// group 2 "Limits set per account or model" (catalog order); every other sort is one ungrouped list and the group
+// headers stay in the DOM, hidden, for the client to re-show. Latency column is live-only (status-client fills it).
 // Sortable headers (button[data-pt-sort]) mirror the page's sort <select>; the page script keeps
 // th[data-pt-sort-col] aria-sort in step. Each key has one fixed direction (see provider-table.ts).
 import Icon from './Icon.astro';
@@ -12,22 +14,38 @@ import ProviderLogo from './ProviderLogo.astro';
 import ProviderRow from './ProviderRow.astro';
 import StatusSlot from './StatusSlot.astro';
 import { accessLine, accessShort, formatCount, formatDate, formatTokens, hasVision, limitsOf, maxContext, NO_CONTEXT_NOTE } from '../lib/format';
-import { GROUPS, compareByTpm } from './provider-table';
+import { isChinaAvailable, isNonCommercial } from '../lib/terms';
+import { DEFAULT_SORT, GROUPS, NON_COMMERCIAL_NOTE, compareRows, type ProviderSort } from './provider-table';
 import type { Provider } from '../data/providers';
 interface Props {
   providers: Provider[];
   id?: string;
   class?: string;
+  /** Server-rendered arrangement; the page script re-arranges for the reader's choice. "latency" needs live data, so it renders as the default. */
+  sort?: ProviderSort;
 }
-const { providers, id = 'provider-table', class: className } = Astro.props;
+const { providers, id = 'provider-table', class: className, sort: wanted = DEFAULT_SORT } = Astro.props;
+const sort: ProviderSort = wanted === 'latency' ? DEFAULT_SORT : wanted;
 const indexed = providers.map((p, order) => ({ p, order, L: limitsOf(p) }));
 type Item = typeof indexed[number];
-const byTpm = (a: Item, b: Item) => compareByTpm(
-  { tpm: a.L.tpm, rpm: a.L.rpm, order: a.order }, { tpm: b.L.tpm, rpm: b.L.rpm, order: b.order });
-const groups: { key: string; label: string; help?: string; helpMd?: string; helpSm?: string; items: Item[] }[] = [
-  { ...GROUPS.published, items: indexed.filter(x => x.L.published).sort(byTpm) },
-  { ...GROUPS.unpublished, items: indexed.filter(x => !x.L.published) },
-];
+const by = (s: ProviderSort) => (a: Item, b: Item) => compareRows(s,
+  { tpm: a.L.tpm, rpm: a.L.rpm, order: a.order, name: a.p.name, models: a.p.models.length, latency: null },
+  { tpm: b.L.tpm, rpm: b.L.rpm, order: b.order, name: b.p.name, models: b.p.models.length, latency: null });
+type Group = { key: string; label: string; help?: string; helpMd?: string; helpSm?: string; items: Item[]; hidden: boolean };
+const published = indexed.filter(x => x.L.published).sort(by('tpm'));
+const unpublished = indexed.filter(x => !x.L.published);
+const groups: Group[] = sort === 'tpm'
+  ? [
+      { ...GROUPS.published, items: published, hidden: published.length === 0 },
+      { ...GROUPS.unpublished, items: unpublished, hidden: unpublished.length === 0 },
+    ]
+  : [
+      // Headers only (hidden): arrangeProviderTable moves them back in front of their rows for sort "tpm".
+      { ...GROUPS.published, items: [], hidden: true },
+      { ...GROUPS.unpublished, items: [], hidden: true },
+      { key: 'all', label: '', items: indexed.slice().sort(by(sort)), hidden: false },
+    ];
+const groupCount = (g: Group) => g.key === 'published' ? published.length : g.key === 'unpublished' ? unpublished.length : g.items.length;
 const attrs = ({ p, order, L }: Item) => ({
   'data-pt-row': '',
   'data-provider-id': p.id,
@@ -39,6 +57,9 @@ const attrs = ({ p, order, L }: Item) => ({
   'data-models': p.models.length,
   'data-vision': String(hasVision(p)),
   'data-oai': String((p.tags ?? []).includes('openai-compatible')),
+  // Usage terms from catalog tags (lib/terms.ts): "China direct" and "No commercial restriction listed" filters.
+  'data-cn': String(isChinaAvailable(p)),
+  'data-com': String(!isNonCommercial(p)),
   'data-search': [p.name, p.id, ...p.models.map(m => `${m.id} ${m.name}`), ...(p.tags ?? [])].join(' ').toLowerCase(),
 });
 const NCOL = 9;
@@ -48,11 +69,11 @@ const NCOL = 9;
     <table class="tbl">
       <thead>
         <tr>
-          <th scope="col" data-pt-sort-col="name"><button type="button" class="th-sort" data-pt-sort="name" title="Sort by name">Provider</button></th>
+          <th scope="col" data-pt-sort-col="name" aria-sort={sort === 'name' ? 'ascending' : undefined}><button type="button" class="th-sort" data-pt-sort="name" title="Sort by name">Provider</button></th>
           <th scope="col" class="r"><abbr title="Requests per minute">RPM</abbr></th>
-          <th scope="col" class="r" data-pt-sort-col="tpm" aria-sort="descending"><button type="button" class="th-sort" data-pt-sort="tpm" title="Sort by published rate limit (TPM, then RPM)"><abbr title="Tokens per minute">TPM</abbr></button></th>
+          <th scope="col" class="r" data-pt-sort-col="tpm" aria-sort={sort === 'tpm' ? 'descending' : undefined}><button type="button" class="th-sort" data-pt-sort="tpm" title="Sort by published rate limit (TPM, then RPM)"><abbr title="Tokens per minute">TPM</abbr></button></th>
           <th scope="col" class="r">Max context</th>
-          <th scope="col" class="r" data-pt-sort-col="models"><button type="button" class="th-sort" data-pt-sort="models" title="Sort by number of free models">Models</button></th>
+          <th scope="col" class="r" data-pt-sort-col="models" aria-sort={sort === 'models' ? 'descending' : undefined}><button type="button" class="th-sort" data-pt-sort="models" title="Sort by number of free models">Models</button></th>
           <th scope="col">Access</th>
           <th scope="col">Verified</th>
           <th scope="col" class="r" data-live-only="latency" data-pt-sort-col="latency"><button type="button" class="th-sort" data-pt-sort="latency" title="Sort by last probe latency">Latency</button></th>
@@ -63,8 +84,8 @@ const NCOL = 9;
         {groups.map(g => (
           <>
             {g.label && (
-              <tr class="grp" data-pt-group={g.key} hidden={g.items.length === 0}>
-                <td colspan={NCOL}>{g.label} · <span data-pt-group-count>{g.items.length}</span>{g.help && <span class="gh-help">{g.help} {g.helpMd}</span>}</td>
+              <tr class="grp" data-pt-group={g.key} hidden={g.hidden}>
+                <td colspan={NCOL}>{g.label} · <span data-pt-group-count>{groupCount(g)}</span>{g.help && <span class="gh-help">{g.help} {g.helpMd}</span>}</td>
               </tr>
             )}
             {g.items.map(item => {
@@ -78,15 +99,16 @@ const NCOL = 9;
                       <ProviderLogo provider={p} size={24} />
                       <div class="min0">
                         <a class="pname" href={`/providers/${p.id}/`}>{p.name}</a>
+                        {isNonCommercial(p) && <> <span class="tag tag-o" title={NON_COMMERCIAL_NOTE}>Non-commercial</span></>}
                         {p.top_models?.[0] && <span class="sub">{p.top_models[0]}</span>}
                       </div>
                     </div>
                   </td>
                   {!L.published
-                    ? <td class="r" colspan="2"><NotPublished note={L.note} /></td>
+                    ? <td class="r" colspan="2"><NotPublished note={L.tip} /></td>
                     : <>
-                        <td class="r">{L.rpm != null ? <span class="num">{formatCount(L.rpm)}</span> : <NotPublished variant="dash" note={L.note} />}</td>
-                        <td class="r">{L.tpm != null ? <span class="num">{formatCount(L.tpm)}</span> : <NotPublished variant="dash" note={L.note} />}</td>
+                        <td class="r">{L.rpm != null ? <span class="num">{formatCount(L.rpm)}</span> : <NotPublished variant="dash" note={L.tip} />}</td>
+                        <td class="r">{L.tpm != null ? <span class="num">{formatCount(L.tpm)}</span> : <NotPublished variant="dash" note={L.tip} />}</td>
                       </>}
                   <td class="r">{ctx ? <span class="num" title={ctx.title}>{ctx.text}</span> : <NotPublished variant="dash" note={NO_CONTEXT_NOTE} />}</td>
                   <td class="r"><span class="num">{formatCount(p.models.length)}</span></td>
@@ -107,7 +129,7 @@ const NCOL = 9;
       {groups.map(g => (
         <>
           {g.label && (
-            <div class="grp-label" data-pt-group={g.key} hidden={g.items.length === 0}>{g.label} · <span data-pt-group-count>{g.items.length}</span>{g.help && <span class="gh-help">{g.help} {g.helpSm}</span>}</div>
+            <div class="grp-label" data-pt-group={g.key} hidden={g.hidden}>{g.label} · <span data-pt-group-count>{groupCount(g)}</span>{g.help && <span class="gh-help">{g.help} {g.helpSm}</span>}</div>
           )}
           {g.items.map(item => <ProviderRow provider={item.p} {...attrs(item)} />)}
         </>

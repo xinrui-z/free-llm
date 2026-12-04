@@ -1,6 +1,7 @@
 ---
 // Provider card row (one link): status slot + logo + name + chevron / top model ID / LimitFacts inline /
-// provider note (first sentence, 2-line clamp) when a limit is missing. Used for the mobile directory,
+// provider note (first sentence, 2-line clamp) when a limit is missing. A muted "Non-commercial" tag follows the
+// name when the catalog tags the free tier non-commercial (lib/terms.ts). Used for the mobile directory,
 // "Free alternatives" (in a .alts grid) and anywhere a compact provider pointer is needed.
 // Extra attributes (data-*) are passed to the <a>.
 import Icon from './Icon.astro';
@@ -8,6 +9,8 @@ import LimitFacts from './LimitFacts.astro';
 import ProviderLogo from './ProviderLogo.astro';
 import StatusSlot from './StatusSlot.astro';
 import { limitsOf } from '../lib/format';
+import { isNonCommercial } from '../lib/terms';
+import { NON_COMMERCIAL_NOTE } from './provider-table';
 import type { Provider } from '../data/providers';
 interface Props {
   provider: Provider;
@@ -23,6 +26,7 @@ const showNote = (L.tpm == null || L.rpm == null) && L.note;
     <StatusSlot providerId={p.id} />
     <ProviderLogo provider={p} size={20} />
     <span class="nm">{p.name}</span>
+    {isNonCommercial(p) && <span class="tag tag-o" title={NON_COMMERCIAL_NOTE}>Non-commercial</span>}
     <Icon name="chev" size={16} class="chev" />
   </span>
   {p.top_models?.[0] && <span class="sub">{p.top_models[0]}</span>}

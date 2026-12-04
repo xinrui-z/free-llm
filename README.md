@@ -20,15 +20,16 @@ Each provider page shows current status, response latency, RPM / TPM limits, mod
 
 | Page | Description |
 |------|-------------|
-| `/` | Provider directory: rule-based "Explore" table (most free models, published rate limits, coding, long context, vision, reasoning, OpenAI-compatible, live availability), then every free provider with search, filters and sort, plus recent changes |
+| `/` | Provider directory: rule-based "Explore" table (coding, long context, vision, reasoning, usable from mainland China, no commercial-use restriction listed, most free models, published rate limits, OpenAI-compatible, live availability), then every free provider sorted by number of free models, with search, filters (including "China direct" `?cn=1` and "No commercial restriction listed" `?com=1`, both read from usage-term tags) and sort, plus recent changes |
 | `/providers` | Redirects to `/`, keeping the query string (301 in dynamic mode; JS or meta refresh in static mode) |
-| `/providers/{id}` | Detail: limits by metric and scope (RPM, TPM, RPD, TPD …), models, sources, code examples and daily probe history |
+| `/providers/{id}` | Detail: limits by metric and scope (RPM, TPM, RPD, TPD …), usage terms (commercial use, free-tier data use, mainland China access; a missing value means nothing is recorded), models, sources, code examples and daily probe history |
 | `/models` | Browse model families and published free quotas; filters for vision, reasoning, coding, 256K+ context and published limits (deep-linkable: `?cap=vision,reasoning&long=1&pub=1&provider=groq`) |
 | `/models/{family}` | One model family (e.g. `/models/glm/`) across providers; only for families with 2+ providers or 3+ free listings |
 | `/pricing` | Compare sourced per-token prices with verification dates, grouped by currency |
-| `/configs` | Tools: LiteLLM config for the providers you pick, and the values to paste into Open WebUI, LobeChat and Cursor |
+| `/configs` | Tools: LiteLLM config generated for the providers you pick; base URLs, model IDs and key names to paste into Open WebUI, LobeChat, Cursor, Cline, Roo Code, Cherry Studio, Continue and OpenCode; and a compatibility table giving each tool's support level, including tools for which no setup is offered (Claude Code, Codex CLI). Providers whose free tier is non-commercial start unchecked, and a provider whose published TPM is below 30,000 is flagged as likely too low for coding agents |
 | `/changelog` | Provider status changes and model updates |
 | `/changelog.json` | Machine-readable changelog feed, newest first |
+| `/changelog.xml` | Atom feed of the same changelog (latest 50 entries) for feed readers |
 | `/data/status_summary.json` | Catalog counts (`total` = active providers, used by the badge); no probe health |
 
 ---
@@ -38,8 +39,9 @@ Each provider page shows current status, response latency, RPM / TPM limits, mod
 - **Health checks** — dynamic mode: the checker cron runs every 15 minutes and probes sampled models within per-provider budgets; legacy mode: one check per provider every hour
 - **90-day daily probe history** — per-provider history, one cell per day
 - **Automated catalog maintenance** — official model APIs are collected on a schedule; only material changes are written ([details](docs/automatic-catalog.md))
-- **Automated changelog** — model/provider additions and removals and status changes are recorded automatically; hand-written entries live in `site/src/data/changelog.json`
-- **Tools** — download a LiteLLM YAML config for the providers you pick, or copy base URLs, model IDs and key names for Cursor, LobeChat and Open WebUI
+- **Automated changelog** — model/provider additions and removals and status changes are recorded automatically; hand-written entries live in `site/src/data/changelog.json`. Subscribe with the Atom feed at `/changelog.xml`
+- **Usage terms** — provider pages, the directory filters and the Tools page show whether a free tier is non-commercial, whether the provider may use free-tier data, and whether the API is documented as reachable from mainland China, all from sourced usage-term tags
+- **Tools** — download a LiteLLM YAML config for the providers you pick, or copy base URLs, model IDs and key names for Open WebUI, LobeChat, Cursor, Cline, Roo Code, Cherry Studio, Continue and OpenCode (the `COMPAT` list in `site/src/pages/configs/index.astro` is authoritative). Non-commercial providers start unchecked; the rules are printed on the page (`site/src/lib/configs.ts`)
 - **OpenAI-compatible** — all listed providers use the `/v1/chat/completions` format
 
 ---
@@ -50,7 +52,13 @@ A provider is listed as `active` only when its official documentation describes 
 
 Evidence rules:
 
-- `sources` is optional: an array of official HTTPS URLs with a label and `checked_at` date, kept for maintainers (not shown on the site). When present it must be nonempty and valid.
+- `sources` is optional: an array of official HTTPS URLs with a label and `checked_at` date. They are shown on the site: each provider page links them as the evidence for its limits and usage terms, and an archived provider's notice links the first one. When present it must be nonempty and valid.
+- Usage terms are recorded as tags (the live catalog API carries `tags`, so no extra schema field is needed), and each one needs an official statement in `quota_note`, `pricing_note`, `catalog_note` or a linked source:
+  - `non-commercial`: the provider limits its free tier to non-commercial, evaluation, testing or non-production use.
+  - `free-tier-data-used`: the provider says free-tier prompts or outputs may be used to improve its products or train its models.
+  - `china-available`: the API can be reached from mainland China without a proxy. Either the provider documents this, or its official docs show a mainland-China operator serving the API from a mainland (`.cn`) endpoint; link that page in `sources`.
+
+  Leave a tag out when the documentation does not say so; a missing tag means "not recorded", not "allowed". The site reads these tags through `site/src/lib/terms.ts`.
 - Missing, blank or boolean prices never count as zero. A model API's `:free`/`-free` suffix alone is not evidence; automated free classification also requires explicit zero billing values.
 - A `null` RPM/TPM means unpublished or account-dependent, never unlimited; the site shows it as "Not disclosed". Daily caps (RPD, TPD) and monthly budgets go in `quota_note`, and, when the official page states a number, also in `limits` with their scope; never derive a TPM from them.
 - Model capabilities come only from catalog data (`modalities`, or a documented `capabilities` flag). A capability suggested only by a model name ("-thinking", "coder") is shown as a dashed "name hint" chip; family-level tags never mark a model as capable. Missing modalities are "Not disclosed", never assumed to be text.
@@ -60,12 +68,12 @@ Evidence rules:
 
 ## Contributing
 
-In static mode, each provider is a single JSON file under [`site/src/data/providers/`](site/src/data/providers/). To add or update a provider, edit (or create) the matching file and open a Pull Request. CI runs the validator on every PR. In dynamic mode these files are the seed and fallback snapshot for the live catalog, which maintainers update and periodically export back into this directory.
+In static mode, each provider is a single JSON file under [`site/src/data/providers/`](site/src/data/providers/). To add or update a provider, edit (or create) the matching file and open a Pull Request. CI runs the validator on every PR. The public site runs in dynamic mode, where these files are the seed and fallback snapshot for the live catalog: a merged change reaches the live site only after a maintainer applies it to the live catalog, and maintainers periodically export that catalog back into this directory.
 
 ### Steps
 
 1. Fork this repository
-2. **Add a provider** — create `site/src/data/providers/<id>.json` (see schema below) and append `<id>` to `_order.json` to control display position
+2. **Add a provider** — create `site/src/data/providers/<id>.json` (see schema below) and add `<id>` to `_order.json` in alphabetical order of provider name (the directory lists providers alphabetically; no provider is pinned)
 3. **Update a provider** — edit `site/src/data/providers/<id>.json`
 4. Run `npm run validate` locally
 5. Open a Pull Request
@@ -137,7 +145,7 @@ The authoritative rules are in [`scripts/lib/catalog-validation.mjs`](scripts/li
 
 `api_key_env` is only the checker's secret name and is never shown on the site. The key variable in code examples and in the Tools configs is derived from the provider ID: uppercase, non-alphanumeric runs become `_`, then `_API_KEY` (for example `google-ai-studio` → `GOOGLE_AI_STUDIO_API_KEY`). Since 2026-11-24 this applies to every provider, so Google AI Studio examples use `GOOGLE_AI_STUDIO_API_KEY` instead of `GOOGLE_API_KEY`. The API key itself is unchanged.
 
-**Available tags:** `openai-compatible` · `aggregator` · `multi-provider` · `china-available` · `vision` · `thinking` · `function-call` · `deepseek` · `llama` · `embedding`
+**Available tags:** `openai-compatible` · `aggregator` · `multi-provider` · `multi-model` · `fast-inference` · `vision` · `thinking` · `reasoning` · `function-call` · `code` · `embedding` · `embed` · `rag` · `rerank`, plus the usage-term tags `non-commercial` · `free-tier-data-used` · `china-available` (see [evidence rules](#what-counts-as-free)). A model-family tag such as `deepseek` or `llama` is hidden on the provider page unless a listed free model belongs to that family, so remove it when the family leaves the free list.
 
 ### Checklist before submitting
 
@@ -175,7 +183,7 @@ The dev server reads `site/src/data/providers/` (aggregated by `index.ts`). For 
 
 | Variable | Where | Purpose |
 |----------|-------|---------|
-| `CATALOG_MODE` | Repository variable / build env | `static` (default) or `dynamic`; any other value fails the build |
+| `CATALOG_MODE` | Repository variable / build env | `static` (the default when unset) or `dynamic`; any other value fails the build. The public site runs in `dynamic` mode |
 | `PUBLIC_STATUS_WORKER_URL` | Repository secret / build env / `site/.env.local` | Checker origin for browser status and changelog requests; dynamic-mode catalog fallback |
 | `CATALOG_API_URL` | Site Worker runtime variable (or build env) | HTTP catalog API origin for dynamic rendering when the Worker has no `CHECKER` service binding (`astro dev`, or a build with `CATALOG_CHECKER_BINDING=off`); defaults to `PUBLIC_STATUS_WORKER_URL` |
 | `CATALOG_CHECKER_BINDING` | Build env | `on` (default) or `off`; `off` builds a dynamic site that ignores the `CHECKER` binding and always uses `CATALOG_API_URL` |
@@ -194,7 +202,7 @@ The dev server reads `site/src/data/providers/` (aggregated by `index.ts`). For 
 
 The project runs on Cloudflare's free tier.
 
-### Static mode (default)
+### Static mode (build default)
 
 ```bash
 npm ci --prefix site
@@ -208,7 +216,7 @@ The site is prerendered from the provider JSON files and deployed to Cloudflare 
 
 Pages are rendered on Cloudflare Workers from a catalog API (`GET /api/catalog`), so new providers appear without a rebuild. Set `CATALOG_MODE=dynamic`. The `free-llm-site` Worker reads the catalog from the `free-llm-checker` Worker through the `CHECKER` service binding in [`site/wrangler.jsonc`](site/wrangler.jsonc), because a `workers.dev` Worker cannot fetch another `workers.dev` Worker on the same account; deploy the checker first. Browsers still call the checker's public `/api/status` and `/api/changelog` over HTTPS. Without the binding (`astro dev`) the site uses `CATALOG_API_URL`. A production build keeps the binding in a local preview as well, so without a running `free-llm-checker` the preview shows the bundled snapshot; build with `CATALOG_CHECKER_BINDING=off` for a preview that reads `CATALOG_API_URL`. If the catalog is unreachable or invalid, pages fall back to the last validated catalog and then to the bundled provider JSON, with a visible notice.
 
-After the dynamic cutover the site is served at https://free-llm-site.free-llm-status.workers.dev, and https://free-llm-apis.pages.dev redirects there with a 301 (see [`redirect/`](redirect/README.md)). The links at the top of this README change at cutover.
+The public site runs in dynamic mode at https://free-llm-site.free-llm-status.workers.dev, and https://free-llm-apis.pages.dev redirects there with a 301 (see [`redirect/`](redirect/README.md)).
 
 ### GitHub Actions secrets
 

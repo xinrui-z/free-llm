@@ -1,18 +1,18 @@
 {
   "order": [
     "aihubmix",
-    "openrouter",
-    "nvidia-nim",
-    "groq",
-    "cohere",
-    "huggingface",
-    "cerebras",
-    "sambanova",
-    "github-models",
-    "modelscope",
     "bigmodel",
-    "ollama-cloud",
+    "cerebras",
+    "cohere",
+    "github-models",
     "google-ai-studio",
-    "mistral"
+    "groq",
+    "huggingface",
+    "mistral",
+    "modelscope",
+    "nvidia-nim",
+    "ollama-cloud",
+    "openrouter",
+    "sambanova"
   ]
 }
