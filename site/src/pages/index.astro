@@ -9,12 +9,10 @@ import PageHeader from '../components/PageHeader.astro';
 import StatusNotice from '../components/StatusNotice.astro';
 import ProviderTable from '../components/ProviderTable.astro';
 import SearchInput from '../components/SearchInput.astro';
-import Chip from '../components/Chip.astro';
 import Fold from '../components/Fold.astro';
 import { DEFAULT_SORT, SORT_CAPTIONS } from '../components/provider-table';
-import { archiveDate, formatCount, formatDate, hasVision, limitsOf } from '../lib/format';
+import { archiveDate, formatCount, formatDate } from '../lib/format';
 import { exploreRows } from '../lib/explore';
-import { isChinaAvailable, isNonCommercial } from '../lib/terms';
 import { siteURL } from '../lib/site-url';
 import { getProviders } from '../lib/providers';
 import changelog from '../data/changelog.json';
@@ -33,14 +31,6 @@ const verified = active.map(p => formatDate(p.last_verified)).filter((d): d is s
 const lastVerified = verified[verified.length - 1];
 
 const total = active.length;
-const counts = {
-  pub: active.filter(p => limitsOf(p).published).length,
-  vision: active.filter(p => hasVision(p)).length,
-  oai: active.filter(p => (p.tags ?? []).includes('openai-compatible')).length,
-  // Usage terms from catalog tags (lib/terms.ts).
-  cn: active.filter(p => isChinaAvailable(p)).length,
-  com: active.filter(p => !isNonCommercial(p)).length,
-};
 
 const recent = recentChanges(changelog, catalog);
 const linkable = JSON.stringify(catalog.map(p => ({ id: p.id, name: p.name })));
@@ -94,21 +84,10 @@ const home = siteURL(Astro.site);
       <!-- The sort select shows the order; this repeats it in words for screen readers. -->
       <span class="sr-only" id="dir-caption" aria-live="polite">{SORT_CAPTIONS[DEFAULT_SORT]}</span>
     </div>
-    <!-- One toolbar: search | chips | count | sort. The chips column wraps inside itself, so chips appearing or
-         wrapping never move the search box or the sort control (layout in the <style> block below). -->
+    <!-- Toolbar: search, then count and sort. Filters exist only as deep links (Explore rows, ?cn=1 …);
+         #dir-filtered names an active one and offers "Show all". -->
     <div class="toolbar dir-toolbar">
       <SearchInput id="dir-q" label="Search providers" placeholder="Search provider or model ID" param="q" />
-      <div class="chips" id="dir-chips" role="group" aria-label="Filter providers">
-        <Chip name="pub" label="Published rate limit" count={counts.pub} hidden={counts.pub === total} data-track="filter" data-track-chip="pub" />
-        <Chip name="vision" label="Vision" count={counts.vision} hidden={counts.vision === total} data-track="filter" data-track-chip="vision" />
-        <Chip name="oai" label="OpenAI-compatible" count={counts.oai} hidden={counts.oai === total} data-track="filter" data-track-chip="oai" />
-        <Chip name="cn" label="China direct" count={counts.cn} hidden={counts.cn === total} data-track="filter" data-track-chip="cn"
-          title="The catalog tags the provider as reachable from mainland China without a proxy." />
-        <Chip name="com" label="No commercial restriction listed" count={counts.com} hidden={counts.com === total} data-track="filter" data-track-chip="com"
-          title="The catalog records no non-commercial or non-production restriction for the free tier. That is not a permission: read the provider's terms before commercial use." />
-        <Chip name="st-up" label="Up" count={0} data-live-only="" data-track="filter" data-track-chip="st-up" />
-        <Chip name="st-issues" label="Issues" count={0} data-live-only="" data-track="filter" data-track-chip="st-issues" />
-      </div>
       <span class="count" id="dir-count" aria-live="polite"><span class="num">{total}</span> of <span class="num">{total}</span></span>
       <label class="sr-only" for="dir-sort">Sort providers</label>
       <select class="select" id="dir-sort">
@@ -117,6 +96,9 @@ const home = siteURL(Astro.site);
         <option value="tpm" selected={DEFAULT_SORT === 'tpm'}>Sort: Published rate limit</option>
       </select>
     </div>
+    <p class="caption dir-filtered" id="dir-filtered" hidden>
+      Filtered: <span id="dir-filtered-text"></span> · <button type="button" class="lnk" id="dir-filtered-clear">Show all</button>
+    </p>
     {total > 0
       ? <ProviderTable providers={active} id="provider-table" />
       : <div class="empty"><p>No provider currently offers a recurring free tier in this catalog.</p></div>}
@@ -214,28 +196,18 @@ const home = siteURL(Astro.site);
 </Layout>
 
 <style>
-  /* Wide screens: one row, search | chips | count | sort. Chips wrap inside their own column, so search and sort
-     never move. Mid widths: search, count and sort on the first row, chips on a full-width second row.
-     Phones keep the shared .toolbar flex layout (search, chip scroller, then sort and count). */
-  @media (min-width: 768px) {
-    .dir-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 12px; }
-    .dir-toolbar .search { grid-column: 1; grid-row: 1; max-width: 340px; }
-    /* Pinned to the first line (not centred) so it stays level with search and sort when the chips wrap. */
-    .dir-toolbar .count { grid-column: 2; grid-row: 1; margin-left: 0; line-height: var(--ctl-h); }
-    .dir-toolbar .select { grid-column: 3; grid-row: 1; }
-    .dir-toolbar .chips { grid-column: 1 / -1; grid-row: 2; }
-  }
-  @media (min-width: 1200px) {
-    .dir-toolbar { grid-template-columns: 280px minmax(0, 1fr) auto auto; }
-    .dir-toolbar .search { max-width: none; }
-    .dir-toolbar .chips { grid-column: 2; grid-row: 1; }
-    .dir-toolbar .count { grid-column: 3; }
-    .dir-toolbar .select { grid-column: 4; }
-  }
-  /* Phones: sort first, count at the right end of the same line (count comes first in the DOM for the grid). */
+  /* Search on the left, count and sort on the right, on one row at every width. */
+  .dir-toolbar { flex-wrap: nowrap; }
+  .dir-toolbar .search { flex: 1 1 auto; max-width: 340px; }
+  .dir-toolbar .count { margin-left: auto; }
   @media (max-width: 767px) {
-    .dir-toolbar .count { order: 1; }
+    .dir-toolbar { flex-wrap: wrap; }
+    .dir-toolbar .search { max-width: none; flex-basis: 100%; }
+    .dir-toolbar .select { flex: 1 1 auto; order: 1; }
+    .dir-toolbar .count { order: 2; }
   }
+  .dir-filtered { margin: -4px 0 12px; }
+  .dir-filtered .lnk { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
   .dir-live { margin: 8px 0 0; }
   .dir-live:empty { display: none; }
   .ex-tbl th, .ex-tbl td { vertical-align: top; }
@@ -269,7 +241,6 @@ const home = siteURL(Astro.site);
 
 <script>
   import { arrangeProviderTable, DEFAULT_SORT, SORT_CAPTIONS, type ProviderSort } from '../components/provider-table';
-  import { chipEnabled, setChip } from '../components/ui';
   import { track } from '../lib/analytics';
   import { getStatusInfo, onStatus } from '../lib/status-client';
   import { loadChangelog } from '../lib/changelog-client';
@@ -280,7 +251,9 @@ const home = siteURL(Astro.site);
 
   const table = document.getElementById('provider-table');
   const select = document.getElementById('dir-sort') as HTMLSelectElement | null;
-  const chips = document.getElementById('dir-chips');
+  const filtered = document.getElementById('dir-filtered');
+  const filteredText = document.getElementById('dir-filtered-text');
+  const filteredClear = document.getElementById('dir-filtered-clear');
   const count = document.getElementById('dir-count');
   const caption = document.getElementById('dir-caption');
   const empty = document.getElementById('dir-empty');
@@ -288,13 +261,19 @@ const home = siteURL(Astro.site);
   const emptyClear = document.getElementById('dir-empty-clear');
   const liveLine = document.getElementById('dir-live');
 
-  // Deep links (from the Explore table and elsewhere): ?q=, ?sort=models|name|tpm, ?pub=1, ?vision=1, ?oai=1,
-  // ?cn=1 (China direct), ?com=1 (no commercial restriction listed), ?st=up|issues.
+  // Deep links (from the Explore table and elsewhere): ?q=, ?sort=latency|models|name|tpm, ?pub=1, ?vision=1, ?oai=1,
+  // ?cn=1 (China direct), ?com=1 (no commercial restriction listed), ?st=up|issues. The toolbar has no filter
+  // controls; an active deep-link filter is named in #dir-filtered with a "Show all" button.
   const params = new URL(location.href).searchParams;
   const flag = (name: string) => params.get(name) === '1';
   const f: Filters = { q: (params.get('q') ?? '').trim(), pub: flag('pub'), vision: flag('vision'), oai: flag('oai'), cn: flag('cn'), com: flag('com'), st: '' };
   const SORTS: ProviderSort[] = ['models', 'name', 'tpm'];
-  let sort: ProviderSort = SORTS.includes(params.get('sort') as ProviderSort) ? params.get('sort') as ProviderSort : DEFAULT_SORT;
+  // Latency is the default once live latencies arrive (syncLatencyOption); until then, and whenever monitoring is
+  // unavailable, the fallback DEFAULT_SORT applies. An explicit ?sort= or a user choice always wins.
+  const urlSort = params.get('sort') as ProviderSort | null;
+  let userSort = !!urlSort && (SORTS.includes(urlSort) || urlSort === 'latency');
+  let sort: ProviderSort = urlSort && SORTS.includes(urlSort) ? urlSort : DEFAULT_SORT;
+  const wantLatency = !userSort || urlSort === 'latency';
   // A status filter only applies once a fresh monitoring snapshot arrives.
   let wantSt: StatusFilter = params.get('st') === 'up' || params.get('st') === 'issues' ? params.get('st') as StatusFilter : '';
   const isLive = () => getStatusInfo().state === 'live';
@@ -317,17 +296,15 @@ const home = siteURL(Astro.site);
     }
     return true;
   }
-  const countWith = (over: Partial<Filters>) => { const x = { ...f, ...over }; return rows().filter(r => matches(r, x)).length; };
-
-  const CHIPS: Record<string, { pressed: () => boolean; over: Partial<Filters>; toggle: () => void }> = {
-    pub: { pressed: () => f.pub, over: { pub: true }, toggle: () => { f.pub = !f.pub; } },
-    vision: { pressed: () => f.vision, over: { vision: true }, toggle: () => { f.vision = !f.vision; } },
-    oai: { pressed: () => f.oai, over: { oai: true }, toggle: () => { f.oai = !f.oai; } },
-    cn: { pressed: () => f.cn, over: { cn: true }, toggle: () => { f.cn = !f.cn; } },
-    com: { pressed: () => f.com, over: { com: true }, toggle: () => { f.com = !f.com; } },
-    'st-up': { pressed: () => f.st === 'up', over: { st: 'up' }, toggle: () => { f.st = f.st === 'up' ? '' : 'up'; } },
-    'st-issues': { pressed: () => f.st === 'issues', over: { st: 'issues' }, toggle: () => { f.st = f.st === 'issues' ? '' : 'issues'; } },
-  };
+  const FILTER_LABELS: [keyof Filters, string][] = [['pub', 'published rate limit'], ['vision', 'vision'], ['oai', 'OpenAI-compatible'],
+    ['cn', 'China direct'], ['com', 'no commercial restriction listed']];
+  function syncFiltered() {
+    if (!filtered || !filteredText) return;
+    const names = FILTER_LABELS.filter(([k]) => f[k]).map(([, label]) => label);
+    if (f.st) names.push(f.st === 'up' ? 'up' : 'issues');
+    filteredText.textContent = names.join(', ');
+    filtered.hidden = names.length === 0;
+  }
 
   function syncLatencyOption() {
     if (!select) return;
@@ -343,6 +320,7 @@ const home = siteURL(Astro.site);
       option.remove();
       if (sort === 'latency') sort = DEFAULT_SORT;
     }
+    if (want && wantLatency && !userSort) sort = 'latency';
     select.value = sort;
   }
 
@@ -361,16 +339,7 @@ const home = siteURL(Astro.site);
     if (getStatusInfo().attempted) wantSt = '';
     syncLatencyOption();
     const all = rows();
-    // Chip counts follow the other active filters, but whether a chip is shown depends only on the whole
-    // directory: a chip is hidden when it alone would match every provider (it can never narrow anything).
-    // Hiding against the filtered total made chips vanish and the toolbar reflow on every click.
-    const none: Filters = { q: '', pub: false, vision: false, oai: false, cn: false, com: false, st: '' };
-    chips?.querySelectorAll<HTMLElement>('[data-chip]').forEach(chip => {
-      const def = CHIPS[chip.dataset.chip ?? ''];
-      if (!def) return;
-      setChip(chip, { count: countWith(def.over), pressed: def.pressed() });
-      chip.hidden = !def.pressed() && all.length > 0 && all.filter(r => matches(r, { ...none, ...def.over })).length === all.length;
-    });
+    syncFiltered();
     const visible = arrangeProviderTable(table, { match: row => matches(row, f), sort });
     setCount(visible, all.length);
     if (caption) caption.textContent = SORT_CAPTIONS[sort];
@@ -386,14 +355,19 @@ const home = siteURL(Astro.site);
     }
   }
 
-  chips?.addEventListener('click', event => {
-    const chip = (event.target as HTMLElement).closest<HTMLElement>('[data-chip]');
-    if (!chip || !chipEnabled(chip)) return;
-    CHIPS[chip.dataset.chip ?? '']?.toggle();
+  const clearFilters = () => {
+    f.pub = f.vision = f.oai = f.cn = f.com = false;
+    f.st = '';
+    wantSt = '';
+    const url = new URL(location.href);
+    for (const key of ['pub', 'vision', 'oai', 'cn', 'com', 'st']) url.searchParams.delete(key);
+    history.replaceState(history.state, '', url);
     update();
-  });
+  };
+  filteredClear?.addEventListener('click', clearFilters);
   const setSort = (next: ProviderSort) => {
     if (next !== sort) track('sort', { sort: next });
+    userSort = true;
     sort = next;
     update();
   };
@@ -416,9 +390,7 @@ const home = siteURL(Astro.site);
       document.querySelector<HTMLButtonElement>('[data-search-clear="dir-q"]')?.click();
       return;
     }
-    f.pub = f.vision = f.oai = f.cn = f.com = false;
-    f.st = '';
-    update();
+    clearFilters();
   });
   onStatus((data, info) => {
     // Explore: "API availability" counts providers whose latest probe is fresh and healthy.

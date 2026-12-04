@@ -24,45 +24,64 @@ const rows = (page: Page) => page.locator('[data-pt-row]:visible');
 const visibleIds = (page: Page) => rows(page).evaluateAll(els => els.map(e => (e as HTMLElement).dataset.providerId));
 const events = (page: Page) => page.evaluate(() => window.__analytics ?? []);
 
-test('the directory defaults to most free models and keeps ?sort=tpm', async ({page}) => {
+const live = (ids: string[]) => ({ last_checked: new Date().toISOString(),
+  providers: ids.map((id, i) => ({ id, status: 'active', latency_ms: 900 - i * 100 })) });
+
+test('the directory sorts by live latency, falls back to most models, and keeps ?sort=', async ({page}) => {
+  // Live latencies: the default becomes latency, fastest first.
+  const ids = active.map(p => p.id);
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === '127.0.0.1') return route.continue();
+    if (url.hostname === 'status.test') return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: url.pathname === '/api/status' ? live(ids) : [] });
+    return route.abort();
+  });
+  await page.goto('/');
+  await expect(page.locator('#dir-sort')).toHaveValue('latency');
+  await expect(page.locator('#dir-caption')).toHaveText('Sorted by last probe latency');
+  const latencies = await rows(page).evaluateAll(els => els.map(e => Number((e as HTMLElement).dataset.latency)));
+  expect(latencies).toEqual([...latencies].sort((a, b) => a - b));
+  // An explicit ?sort= wins over the latency default.
+  await page.goto('/?sort=tpm');
+  await expect(page.locator('html')).toHaveAttribute('data-live', 'live');
+  await expect(page.locator('#dir-sort')).toHaveValue('tpm');
+  await expect(page.locator('[data-pt-group="published"]:visible')).toHaveCount(1);
+  expect((await visibleIds(page))[0]).toBe('groq');
+  // Without monitoring there is no latency, so the fallback is most free models.
+  await page.unrouteAll();
   await page.route('https://status.test/**', route => route.abort());
   await page.goto('/');
   await expect(page.locator('#dir-sort')).toHaveValue('models');
-  await expect(page.locator('#dir-caption')).toHaveText('Sorted by number of free models, most first');
   await expect(page.locator('th[data-pt-sort-col="models"]')).toHaveAttribute('aria-sort', 'descending');
   const counts = await rows(page).evaluateAll(els => els.map(e => Number((e as HTMLElement).dataset.models)));
   expect(counts).toHaveLength(active.length);
   expect(counts).toEqual([...counts].sort((a, b) => b - a));
-  // No group headers in the model-count order.
   await expect(page.locator('[data-pt-group]:visible')).toHaveCount(0);
-  await page.goto('/?sort=tpm');
-  await expect(page.locator('#dir-sort')).toHaveValue('tpm');
-  await expect(page.locator('[data-pt-group="published"]:visible')).toHaveCount(1);
-  expect((await visibleIds(page))[0]).toBe('groq');
 });
 
-test('China direct and no-commercial-restriction chips filter by catalog tags and deep-link', async ({page}) => {
+test('the toolbar has only search and sort; China and commercial deep links still filter', async ({page}) => {
   await mock(page);
   const cn = tagged('china-available');
   const nonCommercial = tagged('non-commercial');
+  await page.goto('/');
+  await expect(page.locator('.dir-toolbar [data-chip]')).toHaveCount(0);
+  await expect(page.locator('#dir-filtered')).toBeHidden();
   await page.goto('/?cn=1');
-  await expect(page.locator('[data-chip="cn"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(rows(page)).toHaveCount(cn.length);
   expect((await visibleIds(page)).sort()).toEqual(cn.map(p => p.id).sort());
+  await expect(page.locator('#dir-filtered')).toContainText('China direct');
+  await page.locator('#dir-filtered-clear').click();
+  await expect(rows(page)).toHaveCount(active.length);
+  await expect(page).not.toHaveURL(/cn=1/);
   await page.goto('/?com=1');
-  await expect(page.locator('[data-chip="com"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(rows(page)).toHaveCount(active.length - nonCommercial.length);
   for (const p of nonCommercial) await expect(page.locator(`[data-pt-row][data-provider-id="${p.id}"]:visible`)).toHaveCount(0);
   // Non-commercial providers carry a muted tag in the unfiltered directory.
   await page.goto('/');
   for (const p of nonCommercial) await expect(page.locator(`[data-pt-row][data-provider-id="${p.id}"]:visible .tag`)).toHaveText('Non-commercial');
-  // Clicking a chip records a filter event; changing the sort records a sort event.
-  await page.locator('[data-chip="cn"]').click();
-  await expect(rows(page)).toHaveCount(cn.length);
+  // Changing the sort records a sort event.
   await page.locator('#dir-sort').selectOption('name');
-  const recorded = await events(page);
-  expect(recorded).toContainEqual({ name: 'filter', props: { page_type: 'home', chip: 'cn' } });
-  expect(recorded).toContainEqual({ name: 'sort', props: { page_type: 'home', sort: 'name' } });
+  expect(await events(page)).toContainEqual({ name: 'sort', props: { page_type: 'home', sort: 'name' } });
 });
 
 test('the explore table links usage rows to the directory filters', async ({page}) => {
@@ -73,7 +92,7 @@ test('the explore table links usage rows to the directory filters', async ({page
   expect(keys.slice(0, 4)).toEqual(['coding', 'long-context', 'vision', 'reasoning']);
   await table.locator('tr[data-explore="no-commercial-restriction"] a.ex-name').click();
   await expect(page).toHaveURL(/\/\?com=1#dir-h$/);
-  await expect(page.locator('[data-chip="com"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#dir-filtered')).toContainText('no commercial restriction listed');
 });
 
 test('the coverage line counts providers present in the live snapshot', async ({page}) => {
@@ -88,24 +107,12 @@ test('the coverage line counts providers present in the live snapshot', async ({
   await expect(page.locator('#dir-live')).toBeHidden();
 });
 
-test('filter chips stay put while filtering and the sort control keeps its place', async ({page}) => {
+test('search, count and sort share one row on desktop', async ({page}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mock(page);
   await page.goto('/');
-  const shown = () => page.locator('#dir-chips [data-chip]:visible').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.chip));
-  const sortBox = async () => (await page.locator('#dir-sort').boundingBox())!;
-  const before = await shown();
-  const sortBefore = await sortBox();
-  // At 1440px search, chips and sort share one row, with sort at the right end.
-  const searchBox = (await page.locator('#dir-q').boundingBox())!;
-  const chipsBox = (await page.locator('#dir-chips').boundingBox())!;
-  expect(Math.abs(chipsBox.y - searchBox.y)).toBeLessThan(4);
-  expect(Math.abs(sortBefore.y - searchBox.y)).toBeLessThan(4);
-  expect(sortBefore.x).toBeGreaterThan(chipsBox.x);
-  await page.locator('[data-chip="cn"]').click();
-  await expect(page.locator('[data-chip="cn"]')).toHaveAttribute('aria-pressed', 'true');
-  // Narrowing the list never hides other chips (they only get new counts) and never moves the sort control.
-  expect(await shown()).toEqual(before);
-  const sortAfter = await sortBox();
-  expect([sortAfter.x, sortAfter.y]).toEqual([sortBefore.x, sortBefore.y]);
+  const search = (await page.locator('#dir-q').boundingBox())!;
+  const sort = (await page.locator('#dir-sort').boundingBox())!;
+  expect(Math.abs(sort.y - search.y)).toBeLessThan(4);
+  expect(sort.x).toBeGreaterThan(search.x + search.width);
 });

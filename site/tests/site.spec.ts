@@ -37,11 +37,16 @@ test('static provider search supports deep links, typing, clearing and status fi
   await page.locator('#dir-empty-clear').click();
   await expect(page.locator('#dir-q')).toHaveValue('');
   await expect(rows(page)).toHaveCount(active.length);
-  // Status filters appear only with live data; "Issues" shows providers that are down or degraded.
+  // ?st=issues (a deep link; the toolbar has no filter controls) applies with live data: providers that are down
+  // or degraded. The active filter is named, and "Show all" removes it.
+  await page.goto('/?st=issues');
   await expect(page.locator('html')).toHaveAttribute('data-live', 'live');
-  await page.locator('[data-chip="st-issues"]').click();
   await expect(rows(page)).toHaveCount(1);
   await expect(row(page, 'groq')).toBeVisible();
+  await expect(page.locator('#dir-filtered')).toContainText('issues');
+  await page.locator('#dir-filtered-clear').click();
+  await expect(rows(page)).toHaveCount(active.length);
+  await expect(page).not.toHaveURL(/st=/);
 });
 test('the old /providers URL redirects to the directory and keeps the query', async ({page}) => {
   await mock(page);
@@ -182,7 +187,6 @@ test('stale monitoring snapshots never show providers as operational', async ({p
   await expect(page.locator('[data-status-notice] [data-sn-text]')).toContainText('Health data is out of date');
   await expect(page.locator('[data-status-dot] .dot')).toHaveCount(0);
   await expect(page.locator('.d-active')).toHaveCount(0);
-  await expect(page.locator('[data-chip="st-up"]')).toBeHidden();
   for (const id of active.map(p => p.id)) await expect(page.locator(`[data-pt-row][data-provider-id="${id}"]`).first()).toHaveAttribute('data-status', 'unknown');
   await page.goto('/providers/groq');
   await expect(page.locator('html')).toHaveAttribute('data-live', 'stale');
