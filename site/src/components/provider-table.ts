@@ -4,11 +4,10 @@
 export type ProviderSort = 'tpm' | 'name' | 'models' | 'latency';
 
 /**
- * The directory's default order. "models" (free models listed, most first; ties in catalog order) because it
- * is the one sortable value every provider has, so the default view ranks all of them by something the reader
- * can see in the Models column. "tpm" ranked by published rate limits, which most providers do not publish, so
- * the default view was mostly an unranked tail; "name" is complete but tells the reader nothing about the
- * free tier. ?sort=tpm (and the TPM header) still gives the rate-limit view.
+ * The directory's order when no live latency is available (server render, monitoring unavailable or stale).
+ * The home page switches to "latency" (fastest last probe first) as soon as a fresh snapshot with latencies
+ * arrives, unless the visitor chose a sort or the URL has ?sort=. "models" (free models listed, most first; ties
+ * in catalog order) is the fallback because it is the one sortable value every provider has.
  */
 export const DEFAULT_SORT: ProviderSort = 'models';
 
