@@ -91,9 +91,12 @@ const home = siteURL(Astro.site);
   <section class="sect dir-sect" aria-labelledby="dir-h">
     <div class="sect-head">
       <h2 class="h2" id="dir-h">All free providers</h2>
-      <span class="caption" id="dir-caption">{SORT_CAPTIONS[DEFAULT_SORT]}</span>
+      <!-- The sort select shows the order; this repeats it in words for screen readers. -->
+      <span class="sr-only" id="dir-caption" aria-live="polite">{SORT_CAPTIONS[DEFAULT_SORT]}</span>
     </div>
-    <div class="toolbar">
+    <!-- One toolbar: search | chips | count | sort. The chips column wraps inside itself, so chips appearing or
+         wrapping never move the search box or the sort control (layout in the <style> block below). -->
+    <div class="toolbar dir-toolbar">
       <SearchInput id="dir-q" label="Search providers" placeholder="Search provider or model ID" param="q" />
       <div class="chips" id="dir-chips" role="group" aria-label="Filter providers">
         <Chip name="pub" label="Published rate limit" count={counts.pub} hidden={counts.pub === total} data-track="filter" data-track-chip="pub" />
@@ -106,13 +109,13 @@ const home = siteURL(Astro.site);
         <Chip name="st-up" label="Up" count={0} data-live-only="" data-track="filter" data-track-chip="st-up" />
         <Chip name="st-issues" label="Issues" count={0} data-live-only="" data-track="filter" data-track-chip="st-issues" />
       </div>
+      <span class="count" id="dir-count" aria-live="polite"><span class="num">{total}</span> of <span class="num">{total}</span></span>
       <label class="sr-only" for="dir-sort">Sort providers</label>
       <select class="select" id="dir-sort">
         <option value="models" selected={DEFAULT_SORT === 'models'}>Sort: Most models</option>
         <option value="name" selected={DEFAULT_SORT === 'name'}>Sort: Name</option>
         <option value="tpm" selected={DEFAULT_SORT === 'tpm'}>Sort: Published rate limit</option>
       </select>
-      <span class="count" id="dir-count" aria-live="polite"><span class="num">{total}</span> of <span class="num">{total}</span></span>
     </div>
     {total > 0
       ? <ProviderTable providers={active} id="provider-table" />
@@ -211,6 +214,28 @@ const home = siteURL(Astro.site);
 </Layout>
 
 <style>
+  /* Wide screens: one row, search | chips | count | sort. Chips wrap inside their own column, so search and sort
+     never move. Mid widths: search, count and sort on the first row, chips on a full-width second row.
+     Phones keep the shared .toolbar flex layout (search, chip scroller, then sort and count). */
+  @media (min-width: 768px) {
+    .dir-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 12px; }
+    .dir-toolbar .search { grid-column: 1; grid-row: 1; max-width: 340px; }
+    /* Pinned to the first line (not centred) so it stays level with search and sort when the chips wrap. */
+    .dir-toolbar .count { grid-column: 2; grid-row: 1; margin-left: 0; line-height: var(--ctl-h); }
+    .dir-toolbar .select { grid-column: 3; grid-row: 1; }
+    .dir-toolbar .chips { grid-column: 1 / -1; grid-row: 2; }
+  }
+  @media (min-width: 1200px) {
+    .dir-toolbar { grid-template-columns: 280px minmax(0, 1fr) auto auto; }
+    .dir-toolbar .search { max-width: none; }
+    .dir-toolbar .chips { grid-column: 2; grid-row: 1; }
+    .dir-toolbar .count { grid-column: 3; }
+    .dir-toolbar .select { grid-column: 4; }
+  }
+  /* Phones: sort first, count at the right end of the same line (count comes first in the DOM for the grid). */
+  @media (max-width: 767px) {
+    .dir-toolbar .count { order: 1; }
+  }
   .dir-live { margin: 8px 0 0; }
   .dir-live:empty { display: none; }
   .ex-tbl th, .ex-tbl td { vertical-align: top; }
@@ -336,10 +361,15 @@ const home = siteURL(Astro.site);
     if (getStatusInfo().attempted) wantSt = '';
     syncLatencyOption();
     const all = rows();
-    const total = countWith({});
+    // Chip counts follow the other active filters, but whether a chip is shown depends only on the whole
+    // directory: a chip is hidden when it alone would match every provider (it can never narrow anything).
+    // Hiding against the filtered total made chips vanish and the toolbar reflow on every click.
+    const none: Filters = { q: '', pub: false, vision: false, oai: false, cn: false, com: false, st: '' };
     chips?.querySelectorAll<HTMLElement>('[data-chip]').forEach(chip => {
       const def = CHIPS[chip.dataset.chip ?? ''];
-      if (def) setChip(chip, { count: countWith(def.over), pressed: def.pressed(), hideIfTotal: total });
+      if (!def) return;
+      setChip(chip, { count: countWith(def.over), pressed: def.pressed() });
+      chip.hidden = !def.pressed() && all.length > 0 && all.filter(r => matches(r, { ...none, ...def.over })).length === all.length;
     });
     const visible = arrangeProviderTable(table, { match: row => matches(row, f), sort });
     setCount(visible, all.length);

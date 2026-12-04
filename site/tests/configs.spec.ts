@@ -15,7 +15,7 @@ test('non-commercial providers start unchecked and stay out of the first config'
   const yaml = page.locator('code#t-yaml');
   for (const p of nonCommercial) {
     await expect(page.locator(`input[data-tp="${p.id}"]`)).not.toBeChecked();
-    await expect(page.locator(`label[for="t-p-${p.id}"]`)).toContainText('Non-commercial / non-prod');
+    await expect(page.locator(`label[for="t-p-${p.id}"]`)).toHaveAttribute('title', /Non-commercial \/ non-production use only/);
     await expect(yaml).not.toContainText(p.base_url);
     await expect(page.locator(`#t-keys [data-tp-item="${p.id}"]`)).toBeHidden();
   }
@@ -37,13 +37,8 @@ test('server render already matches the default selection', async ({ browser }) 
   await context.close();
 });
 
-test('provider notes print their rule; sign-up links carry the shared attribution', async ({ page }) => {
+test('sign-up links carry the shared attribution', async ({ page }) => {
   await page.goto('/configs');
-  await expect(page.locator('.t-rules')).toContainText('below 30,000 tokens per minute');
-  const groq = active.find(p => p.id === 'groq');
-  if (groq && typeof groq.tpm === 'number' && groq.tpm < 30_000) {
-    await expect(page.locator('.t-notes')).toContainText(`Published limit ${groq.tpm.toLocaleString('en-US')} TPM`);
-  }
   const link = page.locator('#t-keys a[data-track-kind="signup"]').first();
   const href = new URL(await link.getAttribute('href') ?? '');
   expect(href.searchParams.get('utm_source')).toBe('free-llm-apis');

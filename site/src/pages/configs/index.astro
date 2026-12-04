@@ -14,8 +14,8 @@ import { siteURL } from '../../lib/site-url';
 import { getProviders } from '../../lib/providers';
 import { apiKeyEnvName, formatDate, yamlString } from '../../lib/format';
 import { withUtm } from '../../lib/outbound';
-import { NON_COMMERCIAL_LABEL, NON_COMMERCIAL_SHORT, isNonCommercial } from '../../lib/terms';
-import { AGENT_FIT_RULE, SELECTION_RULE, providerNotes, selectedByDefault } from '../../lib/configs';
+import { NON_COMMERCIAL_LABEL, isNonCommercial } from '../../lib/terms';
+import { providerNotes, selectedByDefault } from '../../lib/configs';
 
 const providers = getProviders(Astro.locals);
 // Archived providers are never offered here.
@@ -70,7 +70,6 @@ const initial = rows.filter(r => r.on);
 const noneInitial = initial.length === 0;
 const yaml = buildYaml(yamlDate, initial.map(r => r.yaml));
 const modelTotal = initial.reduce((n, r) => n + r.p.top_models.length, 0);
-const noted = rows.filter(r => r.notes.length);
 
 const runCommand = "pip install 'litellm[proxy]'\nlitellm --config config.yaml";
 
@@ -194,18 +193,10 @@ const UNVERIFIED_FORMATS = new Set(['roo-code', 'cherry-studio', 'continue', 'op
             <span class="pchk">
               <input type="checkbox" id={`t-p-${p.id}`} data-tp={p.id} data-yaml={block} data-models={p.top_models.length} checked={on}
                 data-track="provider_toggle" data-track-provider={p.id} data-track-action={on ? 'uncheck' : 'check'} />
-              <label for={`t-p-${p.id}`}><span class="box"><Icon name="check" /></span><ProviderLogo provider={p} size={20} />{p.name}{isNonCommercial(p) && <span class="tag tag-o" title={NON_COMMERCIAL_LABEL}>{NON_COMMERCIAL_SHORT}</span>}</label>
+              <label for={`t-p-${p.id}`} title={isNonCommercial(p) ? `${p.name}: ${NON_COMMERCIAL_LABEL}` : undefined}><span class="box"><Icon name="check" /></span><ProviderLogo provider={p} size={20} /><span class="pchk-name">{p.name}</span></label>
             </span>
           ))}
         </div>
-        {noted.length > 0 && (
-          <ul class="t-notes" aria-label="Provider notes">
-            {noted.map(({ p, notes }) => (
-              <li><a class="lnk" href={`/providers/${p.id}`}>{p.name}</a>: {notes.map(n => n.text).join('. ')}.</li>
-            ))}
-          </ul>
-        )}
-        <p class="caption t-rules">{SELECTION_RULE} Coding-agent note: {AGENT_FIT_RULE} Terms and limits come from each provider page.</p>
       </section>
 
       <section class="sect tools-second" aria-labelledby="t2-h">
@@ -336,11 +327,13 @@ const UNVERIFIED_FORMATS = new Set(['roo-code', 'cherry-studio', 'continue', 'op
   .tools-getkey { font-size: var(--fs-data); white-space: nowrap; }
   .tools-keys-empty { font-size: var(--fs-data); }
   @media (max-width: 639px) { .tools-keylink { grid-row: 1; grid-column: 2; } }
+  /* Provider picker: equal-width cells, name only (restrictions are in the label's title). */
+  #tools .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 6px; }
+  #tools .pchk label { display: flex; width: 100%; }
+  #tools .pchk-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #t-compat tbody th { font-weight: 500; text-align: left; background: transparent; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; color: var(--text-primary); }
   #t-compat tbody tr:last-child th { border-bottom: 0; }
   .t-compat-note { color: var(--text-secondary); min-width: 240px; }
-  .t-notes { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-caption); line-height: 16px; color: var(--text-muted); }
-  .t-rules { margin-top: 6px; }
 </style>
 
 <script>

@@ -1,6 +1,6 @@
 // Tools page (/configs) rules: which providers start selected and which notes each provider carries.
-// Every note comes from a catalog field by a rule printed on the page (AGENT_FIT_RULE, SELECTION_RULE);
-// nothing here is a judgement about a provider beyond what its catalog entry says.
+// Every note comes from a catalog field by a fixed rule; nothing here is a judgement about a provider beyond
+// what its catalog entry says.
 // Explicit .ts extensions: this module also runs directly under Node in tests/configs-*.test.mjs.
 import { formatCount, limitsOf } from './format.ts';
 import { NON_COMMERCIAL_LABEL, isNonCommercial, usesFreeTierData } from './terms.ts';
@@ -11,9 +11,6 @@ import { NON_COMMERCIAL_LABEL, isNonCommercial, usesFreeTierData } from './terms
  * thousands of tokens.
  */
 export const AGENT_MIN_TPM = 30_000;
-
-export const SELECTION_RULE = 'Providers whose free tier is limited to non-commercial or non-production use start unchecked.';
-export const AGENT_FIT_RULE = `Flagged when the published limit is below ${formatCount(AGENT_MIN_TPM)} tokens per minute.`;
 
 interface ConfigProvider {
   tags?: readonly string[] | null;
