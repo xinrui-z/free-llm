@@ -5,7 +5,7 @@
   "base_url": "https://api-inference.modelscope.cn/v1",
   "signup_url": "https://www.modelscope.cn/my/myaccesstoken",
   "website_url": "https://www.modelscope.cn",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/modelscope.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/modelscope.svg",
   "status": "active",
   "latency_ms": null,
   "rpm": null,
@@ -14,6 +14,7 @@
   "tags": [
     "openai-compatible",
     "china-available",
+    "non-commercial",
     "vision",
     "multi-model"
   ],

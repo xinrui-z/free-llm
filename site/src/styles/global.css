@@ -1,5 +1,5 @@
-/* Web fonts (Inter, JetBrains Mono) are linked from Layout.astro <head> with preconnect, not @imported here,
-   so the browser finds them with the HTML instead of after this stylesheet.
+/* Web fonts (Inter, JetBrains Mono) are self-hosted from @fontsource packages imported in Layout.astro
+   (latin subset, the weights used here, font-display: swap); Inter 400 is preloaded there.
    Design system reference: design-system/free-llm-apis/MASTER.md (tokens, value states, status labels). */
 @import "tailwindcss";
 

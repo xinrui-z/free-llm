@@ -5,7 +5,7 @@
   "base_url": "https://api.groq.com/openai/v1",
   "signup_url": "https://console.groq.com/keys",
   "website_url": "https://groq.com",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/groq.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/groq.svg",
   "status": "active",
   "latency_ms": null,
   "rpm": 30,
@@ -14,7 +14,6 @@
   "tags": [
     "fast-inference",
     "openai-compatible",
-    "llama",
     "function-call"
   ],
   "top_models": [

@@ -5,7 +5,7 @@
   "base_url": "https://api.cerebras.ai/v1",
   "signup_url": "https://cloud.cerebras.ai",
   "website_url": "https://cerebras.ai",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/cerebras.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/cerebras.svg",
   "status": "archived",
   "latency_ms": null,
   "rpm": null,
@@ -14,7 +14,6 @@
   "tags": [
     "fast-inference",
     "openai-compatible",
-    "llama",
     "function-call"
   ],
   "top_models": [

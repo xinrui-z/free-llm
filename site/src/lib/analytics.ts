@@ -108,8 +108,9 @@ function onClick(event: MouseEvent) {
     }
   }
 
+  // A disabled control (e.g. a filter chip with no matches) does nothing when clicked, so record nothing.
   const el = target.closest<HTMLElement>('[data-track]');
-  if (el?.dataset.track) track(el.dataset.track, trackProps(el));
+  if (el?.dataset.track && el.getAttribute('aria-disabled') !== 'true' && !(el as HTMLButtonElement).disabled) track(el.dataset.track, trackProps(el));
 }
 
 function onManualCopy() {

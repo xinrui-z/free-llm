@@ -16,8 +16,10 @@ import ProviderLogo from '../../components/ProviderLogo.astro';
 import ProviderRow from '../../components/ProviderRow.astro';
 import StatusNotice from '../../components/StatusNotice.astro';
 import { siteURL } from '../../lib/site-url';
+import { withUtm } from '../../lib/outbound';
+import { TAG_TRAINS_ON_FREE_DATA, isChinaAvailable, isNonCommercial, usesFreeTierData } from '../../lib/terms';
 import {
-  NO_CONTEXT_NOTE, accessLine, apiKeyEnvName, archiveDate, formatCount, formatDate, formatRate, formatTokens, limitsOf, modelDisplayName, providerLastmod, providerMetaDescription, shellQuote, shortHost,
+  NO_CONTEXT_NOTE, accessLine, apiKeyEnvName, archiveDate, formatCount, formatDate, formatRate, formatTokens, limitsOf, modelDisplayName, providerLastmod, providerMetaDescription, sentences, shellQuote, shortHost,
 } from '../../lib/format';
 import { sortModels } from '../../../../scripts/lib/catalog-validation.mjs';
 import { MODEL_FAMILIES } from '../../data/model-families';
@@ -71,9 +73,10 @@ const altCaption = !alternatives.length ? '' : sharedCount === alternatives.leng
 // (e.g. a stale "llama" tag) is dropped so the header never advertises models the page does not list.
 const TAG_TEXT: Record<string, string> = {
   'openai-compatible': 'OpenAI-compatible', 'function-call': 'function calling', 'china-available': 'available in China',
-  thinking: 'reasoning', rag: 'RAG',
+  thinking: 'reasoning', rag: 'RAG', 'non-commercial': 'non-commercial',
 };
-const tags = (p.tags ?? []).filter(t => {
+// The free-tier data tag needs a full sentence to read correctly, so it appears only in the Terms facts below.
+const tags = (p.tags ?? []).filter(t => t !== TAG_TRAINS_ON_FREE_DATA).filter(t => {
   const fams = MODEL_FAMILIES.filter(f => f.id === t || f.id.replace(/[0-9-].*$/, '') === t);
   return !fams.length || models.some(m => fams.some(f => f.match(m.id)));
 }).map(t => TAG_TEXT[t] ?? t.replace(/-/g, ' '));
@@ -169,6 +172,42 @@ const limitParts = [
 const limitsSentence = L.published
   ? `The ${p.name} free tier allows ${limitParts}.`
   : '';
+
+/* ---------- Usage terms (from catalog tags; lib/terms.ts) ---------- */
+// Only what the catalog records. Missing tags never mean "allowed" or "not used": they read "No restriction
+// listed" / "Not disclosed". Each tooltip quotes the matching sentence of the provider's quota note when it
+// has one, else points to the sources listed under the limits.
+// sentences() (lib/format.ts) splits only before a capital letter, quote or parenthesis, so "v. 2025-09-19",
+// "e.g." and "Gemini 3.8" stay intact. Patterns are tried in order, so the most specific wording wins.
+const noteSentences = sentences(p.quota_note);
+const noteSentence = (...patterns: RegExp[]) => patterns.map(re => noteSentences.find(x => re.test(x))).find(Boolean);
+const SEE_SOURCES = 'See the provider sources linked below.';
+const terms = [
+  {
+    label: 'Commercial use',
+    known: isNonCommercial(p),
+    value: 'Restricted (non-commercial or non-production)',
+    unknown: 'No restriction listed',
+    tip: noteSentence(/commercial/i, /production|prototyp/i) ?? `This catalog records the ${p.name} free tier as limited to non-commercial or non-production use. ${SEE_SOURCES}`,
+    unknownTip: `This catalog records no commercial-use restriction for the ${p.name} free tier, which is not a permission; check the provider's own terms.`,
+  },
+  {
+    label: 'Free-tier data',
+    known: usesFreeTierData(p),
+    value: 'May be used by the provider',
+    unknown: 'Not disclosed',
+    tip: noteSentence(/improve|train/i) ?? `${p.name} documents that free-tier prompts and outputs may be used to improve its products. ${SEE_SOURCES}`,
+    unknownTip: `This catalog records no statement from ${p.name} on how free-tier prompts and outputs are used.`,
+  },
+  {
+    label: 'Mainland China',
+    known: isChinaAvailable(p),
+    value: 'Reachable',
+    unknown: 'Not disclosed',
+    tip: `This catalog records the ${p.name} API as reachable from mainland China. ${SEE_SOURCES}`,
+    unknownTip: `This catalog records no information on reaching the ${p.name} API from mainland China.`,
+  },
+];
 
 /* ---------- Paid rates (after the free tier) ---------- */
 const priced = models.filter(m => m.pricing && (formatRate(m.pricing.input_per_million) || formatRate(m.pricing.output_per_million)));
@@ -319,7 +358,7 @@ const modified = providerLastmod(p);
           </div>
           {(p.signup_url || p.website_url) && (
             <div class="phd-acts">
-              {p.signup_url && <a class="btn btn-p" href={p.signup_url} target="_blank" rel="noopener noreferrer" data-track-kind="signup">Get API key ↗</a>}
+              {p.signup_url && <a class="btn btn-p" href={withUtm(p.signup_url, 'provider_page')} target="_blank" rel="noopener noreferrer" data-track-kind="signup">Get API key ↗</a>}
               {p.website_url && <a class="btn btn-t" href={p.website_url} target="_blank" rel="noopener noreferrer" data-track-kind="website">Website ↗</a>}
             </div>
           )}
@@ -376,6 +415,20 @@ const modified = providerLastmod(p);
             ? 'Each value is copied from the linked page; "Not disclosed" means the provider does not publish that limit. Your own account limits may differ.'
             : 'No per-metric limits are recorded here; RPM and TPM are the headline values, and daily or monthly caps are in the terms above. "Not disclosed" is never zero or unlimited.'}
         </p>
+        <h3 class="h3 pp-terms-h" id="terms-h">Usage terms</h3>
+        <div class="lf pp-terms" role="group" aria-labelledby="terms-h">
+          {terms.map(t => (
+            <div data-term={t.label}>
+              <span class="lf-l">{t.label}</span>
+              <span class="lf-v">
+                {t.known
+                  ? <button type="button" class="pp-term" data-tip={t.tip} aria-label={`${t.value}. ${t.tip}`}>{t.value}</button>
+                  : <NotPublished label={t.unknown} note={t.unknownTip} />}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p class="caption pp-mt6">Usage terms as recorded in this catalog from the provider's documentation (sources below). "Not disclosed" and "No restriction listed" mean nothing is recorded, not that a use is allowed.</p>
         {(verified || sources.length > 0) && (
           <div class="srcs">
             {verified && <span class="s pp-verified"><span class="pill pill-outline">Verified <span class="date">{verified}</span></span></span>}
@@ -657,6 +710,14 @@ const modified = providerLastmod(p);
   .pp-lim-note { display: block; margin-top: 2px; }
   .pp-lim-src { font-size: var(--fs-data); white-space: nowrap; }
   .pm-use-m { padding: 0; }
+  /* Terms: the LimitFacts grid (.lf) with text values; 3 cells, stacked on phones. */
+  .pp-terms-h { margin-top: 16px; margin-bottom: 8px; }
+  .pp-terms { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 60rem; }
+  .pp-terms > div { padding: 10px 14px; }
+  .pp-terms .lf-l { font-size: var(--fs-caption); line-height: 16px; }
+  .pp-terms .lf-v :global(.np) { font-size: var(--fs-data); line-height: 22px; white-space: normal; text-align: left; }
+  .pp-term { font: inherit; font-size: var(--fs-data); line-height: 22px; padding: 0; text-align: left; color: var(--text-primary); text-decoration: underline dotted var(--text-subtle); text-underline-offset: 3px; cursor: help; }
+  @media (max-width: 639px) { .pp-terms { grid-template-columns: minmax(0, 1fr); } }
   .pm-models[data-collapsed] [data-pm-more] { display: none; }
 </style>
 

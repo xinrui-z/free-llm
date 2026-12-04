@@ -15,6 +15,7 @@ import { siteURL } from '../../lib/site-url';
 import { accessLine, accessShort, clampText, formatCount, formatDate, formatTokens, limitsOf, NO_CONTEXT_NOTE } from '../../lib/format';
 import { CAPABILITY_SHORT, capabilityChip, inputModalities, modelCapabilities } from '../../lib/capabilities';
 import { familyPages, familyPath } from '../../lib/families';
+import { isNonCommercial } from '../../lib/terms';
 
 export function getStaticPaths() {
   return familyPages(fallbackProviders).map(f => ({ params: { family: f.family.id } }));
@@ -36,6 +37,8 @@ const rows = entries.flatMap(({ provider, models }) => models.map(m => ({ p: pro
 const verified = entries.map(e => formatDate(e.provider.last_verified)).filter((d): d is string => !!d).sort();
 const others = familyPages(providers).filter(f => f.family.id !== family.id);
 const capChip = capabilityChip;
+// Same muted tag as the provider page's Terms facts: the provider's free tier is non-commercial (catalog tag).
+const NC_TIP = 'Free tier restricted to non-commercial or non-production use. See the provider page for its terms.';
 const useHref = (p: Provider, id: string) => `/providers/${encodeURIComponent(p.id)}/?model=${encodeURIComponent(id)}#quick-start`;
 
 const title = `Free ${family.name} API: ${rows.length} free models on ${entries.length} ${entries.length === 1 ? 'provider' : 'providers'}`;
@@ -98,7 +101,7 @@ const url = siteURL(Astro.site, familyPath(family.id));
             const L = limitsOf(p);
             return (
               <tr class="row" data-href={`/providers/${p.id}/`}>
-                <td><div class="pcell"><StatusSlot providerId={p.id} /><ProviderLogo provider={p} size={20} /><a class="pname" href={`/providers/${p.id}/`}>{p.name}</a></div></td>
+                <td><div class="pcell"><StatusSlot providerId={p.id} /><ProviderLogo provider={p} size={20} /><a class="pname" href={`/providers/${p.id}/`}>{p.name}</a>{isNonCommercial(p) && <span class="tag tag-o" title={NC_TIP}>Non-commercial</span>}</div></td>
                 <td class="r"><span class="num">{formatCount(models.length)}</span></td>
                 <td class="r">{L.rpm != null ? <span class="num">{formatCount(L.rpm)}</span> : <NotPublished variant="dash" note={p.quota_note} />}</td>
                 <td class="r">{L.tpm != null ? <span class="num">{formatCount(L.tpm)}</span> : <NotPublished variant="dash" note={p.quota_note} />}</td>
@@ -115,7 +118,7 @@ const url = siteURL(Astro.site, familyPath(family.id));
         const L = limitsOf(p);
         return (
           <div class="srow">
-            <div class="idline"><a class="lnk fam-pname" href={`/providers/${p.id}/`}>{p.name}</a></div>
+            <div class="idline"><a class="lnk fam-pname" href={`/providers/${p.id}/`}>{p.name}</a>{isNonCommercial(p) && <span class="tag tag-o" title={NC_TIP}>Non-commercial</span>}</div>
             <div class="facts">
               <span><span class="num">{formatCount(models.length)}</span> {family.name} {models.length === 1 ? 'model' : 'models'}</span>
               <span class="sep" aria-hidden="true">·</span>
@@ -157,7 +160,7 @@ const url = siteURL(Astro.site, familyPath(family.id));
             return (
               <tr data-fam-row data-provider={p.id}>
                 <td><div class="idcell"><span class="mono">{m.id}</span><CopyButton value={m.id} label={`model ID ${m.id}`} /></div></td>
-                <td><div class="pcell fam-pcell"><ProviderLogo provider={p} size={16} /><a class="lnk fam-nowrap" href={`/providers/${p.id}/`}>{p.name}</a></div></td>
+                <td><div class="pcell fam-pcell"><ProviderLogo provider={p} size={16} /><a class="lnk fam-nowrap" href={`/providers/${p.id}/`}>{p.name}</a>{isNonCommercial(p) && <span class="tag tag-o" title={NC_TIP}>Non-commercial</span>}</div></td>
                 <td class="r">{ctx ? <span class="num" title={ctx.title}>{ctx.text}</span> : <NotPublished variant="dash" note={NO_CONTEXT_NOTE} />}</td>
                 <td class="r">{L.rpm != null ? <span class="num">{formatCount(L.rpm)}</span> : <NotPublished variant="dash" note={p.quota_note} />}</td>
                 <td class="r">{L.tpm != null ? <span class="num">{formatCount(L.tpm)}</span> : <NotPublished variant="dash" note={p.quota_note} />}</td>
@@ -183,6 +186,7 @@ const url = siteURL(Astro.site, familyPath(family.id));
             </div>
             <div class="facts">
               <a class="lnk" href={`/providers/${p.id}/`}>{p.name}</a>
+              {isNonCommercial(p) && <span class="tag tag-o" title={NC_TIP}>Non-commercial</span>}
               {ctx && <><span class="sep" aria-hidden="true">·</span><span><span class="num" title={ctx.title}>{ctx.text}</span> context</span></>}
               {L.rpm != null && <><span class="sep" aria-hidden="true">·</span><span><span class="num">{formatCount(L.rpm)}</span> RPM</span></>}
               {L.tpm != null && <><span class="sep" aria-hidden="true">·</span><span><span class="num">{formatCount(L.tpm)}</span> TPM</span></>}

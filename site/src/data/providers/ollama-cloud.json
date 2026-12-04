@@ -5,7 +5,7 @@
   "base_url": "https://ollama.com/v1",
   "signup_url": "https://ollama.com/settings",
   "website_url": "https://ollama.com",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/ollama.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/ollama.svg",
   "status": "archived",
   "latency_ms": null,
   "rpm": null,

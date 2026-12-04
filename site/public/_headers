@@ -2,5 +2,8 @@
 # Machine-readable feeds stay fetchable but out of search results.
 /changelog.json
   X-Robots-Tag: noindex
+/changelog.xml
+  X-Robots-Tag: noindex
+  Content-Type: application/atom+xml; charset=utf-8
 /data/status_summary.json
   X-Robots-Tag: noindex

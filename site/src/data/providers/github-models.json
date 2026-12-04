@@ -5,7 +5,7 @@
   "base_url": "https://models.github.ai/inference",
   "signup_url": "https://github.com/settings/tokens",
   "website_url": "https://github.com/marketplace/models",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/github.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/github.svg",
   "status": "archived",
   "latency_ms": null,
   "rpm": null,

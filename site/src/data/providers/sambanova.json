@@ -5,7 +5,7 @@
   "base_url": "https://api.sambanova.ai/v1",
   "signup_url": "https://cloud.sambanova.ai",
   "website_url": "https://sambanova.ai",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/sambanova.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/sambanova.svg",
   "status": "active",
   "latency_ms": null,
   "rpm": 20,
@@ -14,7 +14,6 @@
   "tags": [
     "fast-inference",
     "openai-compatible",
-    "llama",
     "vision",
     "function-call"
   ],

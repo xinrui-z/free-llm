@@ -17,6 +17,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.8",
     "@astrojs/sitemap": "^3.7.5",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.12",
     "tailwindcss": "^4.3.5",

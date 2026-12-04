@@ -5,7 +5,7 @@
   "base_url": "https://router.huggingface.co/v1",
   "signup_url": "https://huggingface.co/settings/tokens/new?ownUserPermissions=inference.serverless.write&tokenType=fineGrained",
   "website_url": "https://huggingface.co/docs/inference-providers",
-  "logo": "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/huggingface.svg",
+  "logo": "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons/huggingface.svg",
   "status": "archived",
   "latency_ms": null,
   "rpm": null,

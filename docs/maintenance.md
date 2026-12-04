@@ -66,7 +66,17 @@ These optional fields let the site show exactly what a provider discloses. They 
 - `max_output_tokens` (model): the documented maximum completion length as a string ("8K", "65536"). The provider page adds a "Max output" column once any model has one.
 - `modalities`: omit the field when the catalog does not state it. The site shows "Not disclosed" rather than assuming text input.
 
-**Dynamic mode:** the checker's public `/api/catalog` DTO exposes only the fields listed in `site/tests/public-catalog-fields.mjs`. Until the private checker adds `limits` (provider) and `capabilities` / `max_output_tokens` (model) to its DTO and its review console, the live site shows only the headline RPM/TPM rows (daily caps stay in the terms text and are not labelled "Not disclosed"); nothing breaks. Update `public-catalog-fields.mjs` together with the checker so the dynamic e2e suite covers the new fields. Data edits made in this repository (for example the `openai-compatible` tag added to OpenRouter on 2026-11-26) must also be made in the review console, or the live site keeps the old value.
+**Dynamic mode:** the checker's public `/api/catalog` DTO exposes only the fields listed in `site/tests/public-catalog-fields.mjs`. Until the private checker adds `limits` (provider) and `capabilities` / `max_output_tokens` (model) to its DTO and its review console, the live site shows only the headline RPM/TPM rows (daily caps stay in the terms text and are not labelled "Not disclosed"); nothing breaks. Update `public-catalog-fields.mjs` together with the checker so the dynamic e2e suite covers the new fields. Data edits made in this repository (for example the `openai-compatible` tag added to OpenRouter on 2026-11-26, or the usage-term tags, stale family-tag removals and Gemini 4 Argon/Carbon prices of 2026-12-03) must also be made in the review console, or the live site keeps the old value.
+
+### Usage-term tags
+
+Usage terms travel as provider `tags`, because the public catalog DTO already carries tags. Add one only when an official page states it, and keep that page in `sources` (or quote it in `quota_note` / `pricing_note`):
+
+- `non-commercial`: the free tier is limited to non-commercial, evaluation, testing or non-production use.
+- `free-tier-data-used`: free-tier prompts or outputs may be used to improve the provider's products or train its models.
+- `china-available`: the API is reachable from mainland China without a proxy. Evidence is either the provider documenting this, or official docs showing a mainland-China operator serving the API from a mainland (`.cn`) endpoint (BigModel `open.bigmodel.cn`, ModelScope `api-inference.modelscope.cn`). Link that page in `sources`. A `.com` endpoint alone is not evidence.
+
+A missing tag means nothing is recorded, not that a use is allowed. `site/src/lib/terms.ts` is the only place the site reads them.
 
 ### Model family pages
 
