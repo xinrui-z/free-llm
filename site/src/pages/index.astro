@@ -211,6 +211,11 @@ const home = siteURL(Astro.site);
 </Layout>
 
 <style>
+  /* Two fixed rows on desktop: search, sort and count first; the filter chips get a full-width row of their own,
+     so adding a chip or a chip appearing/disappearing never moves the sort control. */
+  @media (min-width: 768px) {
+    .dir-sect .toolbar .chips { order: 1; flex-basis: 100%; }
+  }
   .dir-live { margin: 8px 0 0; }
   .dir-live:empty { display: none; }
   .ex-tbl th, .ex-tbl td { vertical-align: top; }
@@ -336,10 +341,15 @@ const home = siteURL(Astro.site);
     if (getStatusInfo().attempted) wantSt = '';
     syncLatencyOption();
     const all = rows();
-    const total = countWith({});
+    // Chip counts follow the other active filters, but whether a chip is shown depends only on the whole
+    // directory: a chip is hidden when it alone would match every provider (it can never narrow anything).
+    // Hiding against the filtered total made chips vanish and the toolbar reflow on every click.
+    const none: Filters = { q: '', pub: false, vision: false, oai: false, cn: false, com: false, st: '' };
     chips?.querySelectorAll<HTMLElement>('[data-chip]').forEach(chip => {
       const def = CHIPS[chip.dataset.chip ?? ''];
-      if (def) setChip(chip, { count: countWith(def.over), pressed: def.pressed(), hideIfTotal: total });
+      if (!def) return;
+      setChip(chip, { count: countWith(def.over), pressed: def.pressed() });
+      chip.hidden = !def.pressed() && all.length > 0 && all.filter(r => matches(r, { ...none, ...def.over })).length === all.length;
     });
     const visible = arrangeProviderTable(table, { match: row => matches(row, f), sort });
     setCount(visible, all.length);

@@ -87,3 +87,22 @@ test('the coverage line counts providers present in the live snapshot', async ({
   await page.goto('/');
   await expect(page.locator('#dir-live')).toBeHidden();
 });
+
+test('filter chips stay put while filtering and the sort control keeps its place', async ({page}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mock(page);
+  await page.goto('/');
+  const shown = () => page.locator('#dir-chips [data-chip]:visible').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.chip));
+  const sortBox = async () => (await page.locator('#dir-sort').boundingBox())!;
+  const before = await shown();
+  const sortBefore = await sortBox();
+  // Chips sit on their own row below search and sort.
+  const chipsBox = (await page.locator('#dir-chips').boundingBox())!;
+  expect(chipsBox.y).toBeGreaterThan(sortBefore.y + sortBefore.height - 1);
+  await page.locator('[data-chip="cn"]').click();
+  await expect(page.locator('[data-chip="cn"]')).toHaveAttribute('aria-pressed', 'true');
+  // Narrowing the list never hides other chips (they only get new counts) and never moves the sort control.
+  expect(await shown()).toEqual(before);
+  const sortAfter = await sortBox();
+  expect([sortAfter.x, sortAfter.y]).toEqual([sortBefore.x, sortBefore.y]);
+});
