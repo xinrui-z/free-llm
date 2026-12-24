@@ -465,6 +465,23 @@
         "source_url": "https://ollama.com/pricing",
         "checked_at": "2026-12-04"
       }
+    },
+    {
+      "id": "nemotron-3.5-super",
+      "name": "nemotron-3.5-super",
+      "modalities": [
+        "text"
+      ],
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 0.19,
+        "output_per_million": 0.63,
+        "currency": "USD",
+        "source_url": "https://ollama.com/pricing",
+        "checked_at": "2026-12-24"
+      }
     }
   ]
 }
