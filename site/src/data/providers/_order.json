@@ -13,6 +13,7 @@
     "nvidia-nim",
     "ollama-cloud",
     "openrouter",
+    "origincoder",
     "sambanova"
   ]
 }

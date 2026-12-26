@@ -1,0 +1,52 @@
+{
+  "id": "origincoder",
+  "name": "OriginCoder",
+  "description": "Multi-model OpenAI-compatible API gateway offering a permanent free channel for DeepSeek V4.1 Flash ($0 input/output, no credit card required, shared capacity), alongside pay-as-you-go access to other models.",
+  "base_url": "https://origincoder.com/v1",
+  "signup_url": "https://origincoder.com/",
+  "website_url": "https://origincoder.com",
+  "logo": "https://origincoder.com/logo-v2.png",
+  "status": "active",
+  "latency_ms": null,
+  "rpm": null,
+  "tpm": null,
+  "auth": "required",
+  "tags": [
+    "aggregator",
+    "openai-compatible",
+    "multi-provider",
+    "china-available"
+  ],
+  "top_models": [
+    "deepseek-v4.1-flash"
+  ],
+  "models": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "context_window": "128K",
+      "modalities": [
+        "text"
+      ],
+      "rpm": null,
+      "tpm": null,
+      "status": "active"
+    }
+  ],
+  "last_verified": "2026-12-19",
+  "geo_restrictions": [],
+  "quota_note": "Only deepseek-v4.1-flash is permanently free ($0 input / $0 output, no credit card or prepayment required) on shared capacity; other models on the platform are pay-as-you-go. No fixed numeric RPM/TPM cap is asserted here.",
+  "pricing_note": "Free-only entry: deepseek-v4.1-flash is listed at $0 input and $0 output under the free plan guide; see the DeepSeek API Gateway guide for the free-tier terms (the public model plaza covers pay-as-you-go models).",
+  "sources": [
+    {
+      "label": "Official DeepSeek API Gateway free-tier guide",
+      "url": "https://origincoder.com/guides/deepseek-api-gateway",
+      "checked_at": "2026-12-19"
+    },
+    {
+      "label": "Official China mainland direct-access mirror",
+      "url": "https://cn.origincoder.com/",
+      "checked_at": "2026-12-19"
+    }
+  ]
+}
