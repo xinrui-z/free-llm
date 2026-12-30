@@ -1,0 +1,190 @@
+{
+  "id": "abliteratedai",
+  "name": "AbliteratedAI",
+  "description": "OpenAI-compatible hosted API for six abliterated open-weight models, with a shared daily trial and prepaid personal keys.",
+  "base_url": "https://api.abliteratedai.io/v1",
+  "website_url": "https://abliteratedai.io",
+  "status": "active",
+  "latency_ms": null,
+  "rpm": null,
+  "tpm": null,
+  "auth": "optional",
+  "context_window": "1M",
+  "tags": [
+    "openai-compatible",
+    "multi-model",
+    "vision",
+    "function-call"
+  ],
+  "top_models": [
+    "deepseek-v4.1-flash-abliterated",
+    "glm-5.3-flash-abliterated",
+    "kimi-k3.1-pro-abliterated"
+  ],
+  "last_verified": "2026-12-30",
+  "geo_restrictions": [],
+  "quota_note": "Shared text-only trial: up to 3 short requests without signing up; Chat, Playground and the public trial key share one pooled allowance. After Playground verification, the limit is 20 requests per IP per UTC day while shared credit lasts. The pool may run out before 00:00 UTC, when the daily allowance resets. No card is required for the shared trial. Personal API keys use a prepaid balance and standard token rates.",
+  "pricing_note": "Standard pay-as-you-go rates for personal API keys in USD per million tokens. Cached input is billed at a lower published rate that is not represented in the per-million input field. Shared trial requests draw on the pooled allowance rather than a personal paid balance.",
+  "catalog_note": "Six active hosted IDs from the official GET /v1/models catalogue checked 2026-12-30. Official model pages list 1M context, image input, tool calling and streaming for every model. The shared trial accepts text only, and tool calls require a personal key.",
+  "sources": [
+    {
+      "label": "Official shared trial terms and daily limits",
+      "url": "https://abliteratedai.io/free-abliterated-model",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "Official model catalogue and standard token prices",
+      "url": "https://api.abliteratedai.io/v1/models",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "Official hosted model capabilities and context windows",
+      "url": "https://abliteratedai.io/models",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "Official standard rate table",
+      "url": "https://abliteratedai.io/pricing",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "Official OpenAI-compatible API documentation",
+      "url": "https://abliteratedai.io/docs",
+      "checked_at": "2026-12-30"
+    }
+  ],
+  "models": [
+    {
+      "id": "deepseek-v4.1-flash-abliterated",
+      "name": "DeepSeek V4.1 Flash 1214 Abliterated",
+      "context_window": "1M",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 0.1,
+        "output_per_million": 0.6,
+        "currency": "USD",
+        "source_url": "https://abliteratedai.io/pricing",
+        "checked_at": "2026-12-30"
+      }
+    },
+    {
+      "id": "glm-5.3-abliterated",
+      "name": "GLM 5.3 Abliterated",
+      "context_window": "1M",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 1.2,
+        "output_per_million": 2.63,
+        "currency": "USD",
+        "source_url": "https://abliteratedai.io/pricing",
+        "checked_at": "2026-12-30"
+      }
+    },
+    {
+      "id": "glm-5.3-flash-abliterated",
+      "name": "GLM 5.3 Flash Abliterated",
+      "context_window": "1M",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 0.15,
+        "output_per_million": 0.68,
+        "currency": "USD",
+        "source_url": "https://abliteratedai.io/pricing",
+        "checked_at": "2026-12-30"
+      }
+    },
+    {
+      "id": "glm-5.4-abliterated",
+      "name": "GLM 5.4 Abliterated",
+      "context_window": "1M",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 0.5,
+        "output_per_million": 2.16,
+        "currency": "USD",
+        "source_url": "https://abliteratedai.io/pricing",
+        "checked_at": "2026-12-30"
+      }
+    },
+    {
+      "id": "kimi-k3.1-pro-abliterated",
+      "name": "Kimi K3.1 Pro Abliterated",
+      "context_window": "1M",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 2.1,
+        "output_per_million": 4.2,
+        "currency": "USD",
+        "source_url": "https://abliteratedai.io/pricing",
+        "checked_at": "2026-12-30"
+      }
+    },
+    {
+      "id": "Qwen4-35b-abliterated",
+      "name": "Qwen4 35B Abliterated",
+      "context_window": "1M",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 0.075,
+        "output_per_million": 0.285,
+        "currency": "USD",
+        "source_url": "https://abliteratedai.io/pricing",
+        "checked_at": "2026-12-30"
+      }
+    }
+  ]
+}
