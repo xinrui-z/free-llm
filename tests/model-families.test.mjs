@@ -81,6 +81,9 @@ test('bundled catalog: active providers have nothing in Other', () => {
 test('family regexes avoid obvious false positives', () => {
   const family = id => MODEL_FAMILIES.filter(f => f.match(id)).map(f => f.id);
   assert.deepEqual(family('qwen2.5-32b-instruct'), []);
+  assert.deepEqual(family('Qwen4-35b-abliterated'), ['qwen4']);
+  assert.deepEqual(family('Qwen3.8-27B'), ['qwen3']);
+  assert.deepEqual(family('qwen40-preview'), []);
   assert.deepEqual(family('deepseek-v4-pro'), ['deepseek-v4']);
   assert.deepEqual(family('deepseek-v3.2-exp'), ['deepseek-v3']);
   assert.deepEqual(family('glm4-9b-chat'), ['glm']);
