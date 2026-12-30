@@ -113,6 +113,13 @@ export const MODEL_FAMILIES: ModelFamily[] = [
     match: id => /qwen-?3(?!\d)/i.test(id),
   },
   {
+    id: 'qwen4',
+    name: 'Qwen 4',
+    category: 'Alibaba',
+    description: 'Alibaba Qwen 4 family',
+    match: id => /qwen-?4(?!\d)/i.test(id),
+  },
+  {
     id: 'kimi',
     name: 'Kimi',
     category: 'Moonshot',
