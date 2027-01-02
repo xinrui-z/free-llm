@@ -136,10 +136,10 @@ const COMPAT: { name: string; support: 'generated' | 'values' | 'unsupported'; n
   { name: 'Continue', support: 'values', note: 'config.yaml uses provider: openai with apiBase; the docs page does not show how to reference a key from the environment, so no file is generated.', tool: 'continue' },
   { name: 'OpenCode', support: 'values', note: 'The current provider config format changed and is not yet verified end to end here, so no file is generated.', tool: 'opencode' },
   // Checked 2026-12-03: OpenRouter (openrouter.ai/docs/guides/guides/claude-code-integration: "only guaranteed to
-  // work with the Anthropic first-party provider"), Zhipu BigModel (docs.bigmodel.cn/cn/guide/develop/claude:
-  // GLM Coding Plan keys) and AIHubMix (docs.aihubmix.com/en/api/Claude-Code: Claude models) document an
-  // Anthropic-compatible endpoint; none documents its free models working through it.
-  { name: 'Claude Code', support: 'unsupported', note: 'Speaks the Anthropic Messages API. OpenRouter, Zhipu BigModel and AIHubMix document an Anthropic-compatible endpoint for it, but none documents its free models working through it, so no setup is offered. Checked against their docs 2026-12-03.' },
+  // work with the Anthropic first-party provider") and Zhipu BigModel (docs.bigmodel.cn/cn/guide/develop/claude:
+  // GLM Coding Plan keys) document an Anthropic-compatible endpoint; neither documents its free models working
+  // through it.
+  { name: 'Claude Code', support: 'unsupported', note: 'Speaks the Anthropic Messages API. OpenRouter and Zhipu BigModel document an Anthropic-compatible endpoint for it, but neither documents its free models working through it, so no setup is offered. Checked against their docs 2026-12-03.' },
   // Checked 2026-12-03: learn.chatgpt.com/docs/config-file/config-reference ("responses is the only supported
   // value" for model_providers.<id>.wire_api). Groq (console.groq.com/docs/responses-api, beta) and OpenRouter
   // (openrouter.ai/docs/api/reference/responses/overview, stateless) document a Responses endpoint; not
