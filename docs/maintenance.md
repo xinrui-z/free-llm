@@ -4,7 +4,7 @@ Reviewed on 2026-11-16. This review used public official documents and model cat
 
 | Provider | Result and primary source |
 | --- | --- |
-| AIHubMix | Updated the documented recurring-free selection; omitted finite signup promotions. RPM and daily token caps must be checked per model. [Guide](https://docs.aihubmix.com/cn/blogs/free-ai-models) |
+| AIHubMix | Removed from the catalog on 2027-01-02; its changelog history is kept. |
 | OpenRouter | Replaced the free catalog with 14 currently published variants; refreshed surviving tracked paid prices. Numeric free caps were absent from the rendered limits documentation, so use the account's `/api/v1/key` response. [Catalog](https://openrouter.ai/api/v1/models) · [Limits](https://openrouter.ai/docs/api/reference/limits) |
 | Groq | Selected GPT-OSS 120B/20B and Qwen 3.8 27B from the current free-plan table. Older Llama entries are marked Enterprise. [Models](https://console.groq.com/docs/models) · [Limits](https://console.groq.com/docs/rate-limits) |
 | Cohere | Replaced retired Command aliases with current IDs. The monthly 1,000-call evaluation cap is not a fixed 33-RPD limit. [Models](https://docs.cohere.com/docs/models) · [Limits](https://docs.cohere.com/docs/rate-limits) |
@@ -45,7 +45,7 @@ For a reproducible review of an already downloaded response (preview only; `--fr
 npm run catalog:sync -- --provider openrouter --from /path/to/models.json --date YYYY-MM-DD
 ```
 
-OpenRouter updates its free model selection and existing curated paid prices. AIHubMix discovery produces pending candidates without changing free eligibility; catalogued models missing upstream are reported as warnings but never removed automatically. The legacy OpenRouter command also defaults to preview; add `--write` to apply. Machine updates preserve the policy's `last_verified` date and use a separate `catalog_checked_at` date, written only when the catalog content actually changes. Empty, incomplete and unusually large changes are blocked; missing models require spaced confirmation. See [automatic catalog maintenance](automatic-catalog.md) for scheduling, evidence, ownership and recovery rules.
+OpenRouter updates its free model selection and existing curated paid prices. Discovery sources (`openai-discovery`) produce pending candidates without changing free eligibility; catalogued models missing upstream are reported as warnings but never removed automatically. The legacy OpenRouter command also defaults to preview; add `--write` to apply. Machine updates preserve the policy's `last_verified` date and use a separate `catalog_checked_at` date, written only when the catalog content actually changes. Empty, incomplete and unusually large changes are blocked; missing models require spaced confirmation. See [automatic catalog maintenance](automatic-catalog.md) for scheduling, evidence, ownership and recovery rules.
 
 ### Model display order
 

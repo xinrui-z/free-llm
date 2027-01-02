@@ -1,5 +1,5 @@
 // Aggregates per-provider JSON files in this directory into a single sorted
-// array. Edit individual provider files (e.g. `aihubmix.json`); display order
+// array. Edit individual provider files (e.g. `groq.json`); display order
 // is controlled by `_order.json`. Providers not listed in `_order.json` fall
 // back to alphabetical order at the end.
 

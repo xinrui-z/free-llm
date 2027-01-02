@@ -184,7 +184,7 @@ export function providerTimeChecks(p, { now } = {}) {
 
 // Providers deleted from the catalog whose changelog history is kept. Add an ID here when
 // removing a provider file that changelog.json still mentions.
-export const REMOVED_PROVIDER_IDS = Object.freeze([]);
+export const REMOVED_PROVIDER_IDS = Object.freeze(['aihubmix']);
 
 /**
  * Call as validateChangelog(entries) or validateChangelog(entries, { providerIds }); provider IDs

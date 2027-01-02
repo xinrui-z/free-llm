@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateProvider, validateChangelog, providerTimeChecks, sortProviders, sortModels } from '../scripts/lib/catalog-validation.mjs';
-const valid = JSON.parse(readFileSync(new URL('../site/src/data/providers/aihubmix.json', import.meta.url)));
+// Self-contained, so catalog edits and price syncs never change what these tests check.
+const valid = {
+  id: 'example', name: 'Example', description: 'Example provider.', base_url: 'https://api.example.com/v1', status: 'active', auth: 'required',
+  rpm: null, tpm: null, tags: ['openai-compatible'], top_models: ['model-a'], last_verified: '2026-11-16',
+  models: ['model-a', 'model-b'].map(id => ({ id, name: id, context_window: '128K', modalities: ['text'], rpm: null, tpm: null, status: 'active' })),
+  sources: [{ label: 'Free tier', url: 'https://example.com/free', checked_at: '2026-11-16' }],
+};
 const now = '2026-11-19T12:00:00Z';
 const paidModel = { ...valid.models[0], id: 'paid-only-model' };
 test('catalog rejects data that would break pages or publish invalid metadata', () => {

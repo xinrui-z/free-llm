@@ -9,14 +9,11 @@ Sources are configured in [`catalog/sources.json`](../catalog/sources.json). New
 | Source | Adapter | Where it runs | What is automated | What still needs evidence |
 | --- | --- | --- | --- | --- |
 | OpenRouter public model API | `openrouter` | Static (`catalog/sources.json`) and dynamic | Free text variants with `:free` IDs and explicit zero prices; metadata; prices of the existing curated paid selection | Account limits, regional access, provider policy, actual inference availability |
-| AIHubMix public `/v1/models` | `openai-discovery` (suffix `-free`) | Static and dynamic | Discovery of new `-free` IDs, reporting of missing existing models, and keeping catalogued models in upstream order | Recurring free eligibility, capabilities and quotas; a suffix alone is insufficient |
 | ZenMux public model API | `zenmux` | Dynamic only, registered after its provider is approved | `-free` variants whose every pricing tier, including additional billing items, is explicitly zero | Same as OpenRouter |
 | ModelScope `/v1/models` | `openai-discovery` (`candidate_match: all`) | Dynamic only, registered after approval | Every unknown model ID becomes a candidate; missing models are reported | Everything: the list has no prices or allowances |
 | models.dev registry | Provider discovery | Dynamic only (checker cron, daily) | New provider candidates with zero-price hints; `reactivation` candidates for archived providers | Official recurring free policy, API origin and protocol |
 
 Provider discovery matches existing providers only by ID and API (`base_url`) origin, so sharing a website or docs domain does not hide a candidate. A match with an archived provider yields a `kind: "reactivation"` candidate that must be restored manually. Subscription coding/token plans (for example `alibaba-coding-plan`, `kimi-code-plan-global`, `zhipuai-coding-plan`) are dropped before review: the registry lists their models at $0 because usage is prepaid by the plan, not free. They are recognized by the plan wording in the registry ID, name or API path (`isSubscriptionPlan`). Skipped registry entries and their reasons are available from `discoverProvidersReport().filtered`.
-
-The AIHubMix endpoint was checked without credentials on 2026-11-17. It returns IDs and ownership, but no prices or recurring allowance. Its official guide also describes finite promotional calls. Candidates therefore remain outside the published free-model directory until their policy is reviewed. Any pending ID may be a trial, an image model, or otherwise outside this site's scope.
 
 `catalog/state/<provider>.json` stores observation state and pending candidates. Commit these generated files with catalog changes: removal confirmation must survive between CI runners. The sources manifest is intentionally a small, reviewed configuration; static mode does not discover or authorize new provider domains.
 
@@ -154,10 +151,6 @@ There is no size limit on a price change: a run is published whenever both readi
 ### Live catalog (dynamic mode)
 
 The private checker pulls the reviewed prices from `main` every hour (`raw.githubusercontent.com/<repo>/main/site/src/data/providers/<id>.json` for these seven providers) and merges them into the live catalog with `mergePricing`: each model's `pricing`, new `paid_models`, `pricing_note` and the cited pricing-page source. All other live fields, including free-model membership and limits edited in the review console, are kept. No management credential leaves Cloudflare. A change therefore reaches the live site within about an hour of the workflow's push.
-
-## Promoting an AIHubMix candidate
-
-Read `catalog/state/aihubmix.json` and verify the candidate's official model page and policy. Confirm recurring free access, model modality, constraints and exact callable ID. Then add it to `site/src/data/providers/aihubmix.json`, attach its official sources and update the human policy review date. Run `npm run check`. The next discovery run automatically drops that ID from the pending candidate list. If it is a finite trial or outside the site's scope, leave it unlisted; a reusable rejection/override workflow is deferred to the next phase.
 
 ## Dynamic mode
 
