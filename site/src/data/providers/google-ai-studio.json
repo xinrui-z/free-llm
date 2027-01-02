@@ -25,6 +25,24 @@
   ],
   "models": [
     {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "modalities": [
+        "text",
+        "vision"
+      ],
+      "rpm": null,
+      "tpm": null,
+      "status": "active",
+      "pricing": {
+        "input_per_million": 1.5,
+        "output_per_million": 7.5,
+        "currency": "USD",
+        "source_url": "https://aistudio.google.com/docs/pricing",
+        "checked_at": "2027-01-02"
+      }
+    },
+    {
       "id": "gemini-4-hydrogen",
       "name": "Gemini 4 Hydrogen",
       "modalities": [
@@ -53,12 +71,11 @@
       "tpm": null,
       "status": "active",
       "pricing": {
-        "input_per_million": 0.75,
-        "output_per_million": 3.75,
+        "input_per_million": 1.5,
+        "output_per_million": 7.5,
         "currency": "USD",
         "source_url": "https://aistudio.google.com/docs/pricing",
-        "checked_at": "2026-11-16",
-        "valid_until": "2026-12-31"
+        "checked_at": "2027-01-02"
       }
     },
     {
@@ -72,12 +89,11 @@
       "tpm": null,
       "status": "active",
       "pricing": {
-        "input_per_million": 0.75,
-        "output_per_million": 3.75,
+        "input_per_million": 1.5,
+        "output_per_million": 7.5,
         "currency": "USD",
         "source_url": "https://aistudio.google.com/docs/pricing",
-        "checked_at": "2026-11-16",
-        "valid_until": "2026-12-31"
+        "checked_at": "2027-01-02"
       }
     },
     {
@@ -120,12 +136,12 @@
   "last_verified": "2026-11-16",
   "geo_restrictions": [],
   "api_key_env": "GOOGLE_API_KEY",
-  "quota_note": "Check the project limits in AI Studio. No universal RPM/RPD is claimed. Free-tier content can be used to improve Google products. Paid prices shown use standard text input; Gemini 3.8/3.6 Flash promotional prices end December 31, 2026.",
+  "quota_note": "Check the project limits in AI Studio. No universal RPM/RPD is claimed. Free-tier content can be used to improve Google products. Paid prices shown use standard text input.",
   "sources": [
     {
       "label": "Free tier availability and standard token prices",
       "url": "https://aistudio.google.com/docs/pricing",
-      "checked_at": "2026-11-16"
+      "checked_at": "2027-01-02"
     }
   ],
   "paid_models": [
