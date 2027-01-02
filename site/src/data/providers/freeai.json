@@ -1,0 +1,95 @@
+{
+  "id": "freeai",
+  "name": "FreeAI",
+  "description": "OpenAI-compatible Chat Completions API with Auto routes for coding, chat and reasoning. The underlying model can change between requests.",
+  "base_url": "https://www.freeai.com/api/v1",
+  "signup_url": "https://www.freeai.com/settings/api",
+  "website_url": "https://www.freeai.com",
+  "status": "active",
+  "latency_ms": null,
+  "rpm": null,
+  "tpm": null,
+  "context_window": "128000",
+  "auth": "required",
+  "tags": [
+    "aggregator",
+    "openai-compatible",
+    "function-call",
+    "free-tier-data-used"
+  ],
+  "top_models": [
+    "auto/coding:free",
+    "auto/chat:free",
+    "auto/reasoning:free"
+  ],
+  "models": [
+    {
+      "id": "auto/coding:free",
+      "name": "Auto Coding",
+      "context_window": "128000",
+      "modalities": [
+        "text",
+        "code"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active"
+    },
+    {
+      "id": "auto/chat:free",
+      "name": "Auto Chat",
+      "context_window": "128000",
+      "modalities": [
+        "text"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active"
+    },
+    {
+      "id": "auto/reasoning:free",
+      "name": "Auto Reasoning",
+      "context_window": "128000",
+      "modalities": [
+        "text"
+      ],
+      "capabilities": {
+        "tool_calling": true
+      },
+      "rpm": null,
+      "tpm": null,
+      "status": "active"
+    }
+  ],
+  "last_verified": "2026-12-30",
+  "quota_note": "The three Auto routes have zero input and output token charges. FreeAI lists no per-minute or daily request cap for authenticated calls. A third concurrent task can return HTTP 429. Availability and output limits depend on the selected model.",
+  "catalog_note": "Some upstream providers may train on submitted content. The 16,000-token output budget is a default and includes reasoning tokens.",
+  "sources": [
+    {
+      "label": "Auto route IDs, token prices, context and tool support",
+      "url": "https://www.freeai.com/docs",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "API token setup",
+      "url": "https://www.freeai.com/docs/quickstart",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "Request limits and active tasks",
+      "url": "https://www.freeai.com/docs/errors",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "label": "Upstream provider data use",
+      "url": "https://www.freeai.com/privacy",
+      "checked_at": "2026-12-30"
+    }
+  ]
+}
