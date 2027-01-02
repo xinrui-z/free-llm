@@ -16,73 +16,148 @@ const GROQ = '# Models\n\n' + GROQ_HEAD + groqRow('llama-3.1-8b-instant', 'Conta
   groqRow('openai/gpt-oss-120b', '$0.15 input$0.60 output') + groqRow('openai/gpt-oss-20b', '$0.075 input$0.30 output') +
   groqRow('whisper-large-v3', '$0.111 per hour') + '\n## Preview\n\n' + GROQ_HEAD + groqRow('qwen/qwen3.8-27b', '$0.80 input$4.00 output');
 
-const MISTRAL = `# API pricing
+// Shape of the official Markdown pages on 2027-01-02: the pricing page, then the linked model pages.
+const MISTRAL_PRICING = `# Pricing
 
-| Model | API name | Price |
-| --- | --- | --- |
-| [Mistral Large 4](/models/mistral-large-4-0) | \`mistral-large-4\` | Input $0.7 /M Tokens<br>Cached input $0.07 /M Tokens<br>Output $2.1 /M Tokens |
-| [Ministral 3 3B](/models/ministral-3-3b-25-12) | \`ministral-3b-2512\` | Input $0.1 /M Tokens<br>Output $0.1 /M Tokens |
-| [Shieldstral 1.0](/models/shieldstral-1-0) |  |  |
+Source: /inference/pricing
 
-## OCR models
+## Generalist models
 
-| Model | API name | Price |
-| --- | --- | --- |
-| [OCR 4.1](/models/ocr-4-1) | \`mistral-ocr-4-1\` | Input $4 /1000 Pages<br>Input $5 /1000 Annotated Pages |
-| [Codestral](/models/codestral) | \`codestral-2508\` | Input $0.3 /M Tokens<br>Output $0.9 /M Tokens |
+| Model | Input | Cached input | Output |
+| --- | --- | --- | --- |
+| [Mistral Large 4](/models/mistral-large-4-0.md) | $0.7 (0.595€) /M Tokens | $0.07 (0.0595€) /M Tokens | $2.1 (1.785€) /M Tokens |
+| [DeepSeek V4.1 Flash 1017](/models/deepseek-v4-flash-1017.md) | $0.3 (0.255€) /M Tokens | $0.007 (0.006€) /M Tokens | $1.2 (1.02€) /M Tokens |
+| [Ministral 3 (3B)](/models/ministral-3-3b-25-12.md) | $0.1 (0.085€) /M Tokens | - | $0.1 (0.085€) /M Tokens |
+| [Magistral Small](/models/magistral-small.md) | $0.5 (0.44€) | - | $1.5 (1.31€) |
+
+## OCR and audio models
+
+| Model | Input | Cached input | Output |
+| --- | --- | --- | --- |
+| [OCR 4.1](/models/ocr-4-1.md) | $4 (3.4€) /1000 Pages | - | - |
+| [Voxtral Small](/models/voxtral-small-25-07.md) | $0.004 (0.0034€) /Min | - | $0.3 (0.34€) /M Tokens |
+| [Mistral Moderation 2](/models/mistral-moderation-26-03.md) | Free | Free | Free |
 `;
+const mistralPage = (slug, ids) => `# ${slug}
 
-const googleSection = (id, input, output, tab = 'Standard') => `## Gemini ${id}  {% id="${id}" %}
+Source: /models/${slug}
 
-{% tabs %}
-  {% tab title="${tab}" %}
-  {% table %}
-  * Feature
-  * Free Tier
-  * Paid Tier, per 1M tokens in USD
+## Overview
 
-  ---
+- **Status:** GA
+${ids.length ? `- **API model IDs:** ${ids.map(id => `\`${id}\``).join(', ')}\n` : ''}- **Aliases:** \`${slug}\`
 
-  * Input price
-  * Free of charge
-  * ${input}
+## Pricing
 
-  ---
+| Type | USD | EUR | Unit |
+| --- | --- | --- | --- |
+| Input | $99 | 99€ | /M Tokens |
+`;
+const MISTRAL_PAGES = {
+  'mistral-large-4-0': ['mistral-large-4', 'mistral-large-4-0', 'mistral-large-latest'],
+  'deepseek-v4-flash-1017': ['deepseek-v4-1-flash-1017'],
+  'ministral-3-3b-25-12': ['ministral-3b-2512', 'ministral-3b-latest'],
+  'magistral-small': [],
+  'voxtral-small-25-07': ['voxtral-small-2507', 'voxtral-small-latest'],
+};
+const MISTRAL = [MISTRAL_PRICING, ...Object.entries(MISTRAL_PAGES).map(([slug, ids]) => mistralPage(slug, ids))].join('\n');
 
-  * Output price (including thinking tokens)
-  * Free of charge
-  * ${output}
+const googleTable = (input, output) => `<table>
+<thead>
+<tr>
+<th>
 
-  ---
+Feature
 
-  * Context caching price
-  * Free of charge
-  * $0.075
-  {% /table %}
-  {% /tab %}
-  {% tab title="Batch" %}
-  {% table %}
-  * Feature
-  * Free Tier
-  * Paid Tier, per 1M tokens in USD
+</th>
+<th>
 
-  ---
+Free Tier
 
-  * Input price
-  * Not available
-  * $0.01
-  {% /table %}
-  {% /tab %}
-{% /tabs %}
+</th>
+<th>
 
+Paid Tier, per 1M tokens in USD
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Input price
+
+</th>
+<th>
+
+Free of charge
+
+</th>
+<th>
+
+${input}
+
+</th>
+</tr>
+<tr>
+<td>
+
+Output price (including thinking tokens)
+
+</td>
+<td>
+
+Free of charge
+
+</td>
+<td>
+
+${output}
+
+</td>
+</tr>
+<tr>
+<td>
+
+Context caching price
+
+</td>
+<td>
+
+Free of charge
+
+</td>
+<td>
+
+$0.075
+
+</td>
+</tr>
+</tbody>
+</table>
+`;
+const googleSection = (id, input, output, { tab = 'Standard', anchor = id, line = `*[\`${id}\`](/docs/models/${id})*` } = {}) => `## Gemini ${id} {#${anchor}}
+
+${line}
+
+[Try it in Google AI Studio](https://aistudio.google.com/prompts/new_chat?model=${id})
+
+${tab}
+
+${googleTable(input, output)}
+Batch
+
+${googleTable('$0.01', '$0.02')}
 `;
 const GOOGLE = '# Gemini API pricing\n\n' +
   googleSection('gemini-4-hydrogen', '$1.50', '$7.50') +
-  googleSection('gemini-3.8-flash', '$0.75 through December 31, 2026.   \n  $1.50 starting January 1, 2027.', '$3.75 through December 31, 2026.   \n  $7.50 starting January 1, 2027.') +
-  googleSection('gemini-3.1-flash-lite', '$0.25 (text / image / video)    \n  $0.50 (audio)', '$1.50') +
+  googleSection('gemini-3.8-flash', '$0.75 through December 31, 2026.   \n$1.50 starting January 1, 2027.', '$3.75 through December 31, 2026.   \n$7.50 starting January 1, 2027.') +
+  googleSection('gemini-3.1-flash-lite', '$0.25 (text / image / video)    \n$0.50 (audio)', '$1.50') +
   googleSection('gemini-3.5-flash-lite', '$0.30 (text / image / video / audio)', '$2.50') +
-  googleSection('gemini-2.5-pro', '$1.25, prompts <= 200k tokens    \n  $2.50, prompts > 200k tokens', '$10.00, prompts <= 200k tokens    \n  $15.00, prompts > 200k') +
-  googleSection('gemini-embedding', '$0.15', '$0.15 per 1,000 characters');
+  googleSection('gemini-2.5-pro', '$1.25, prompts <= 200k tokens    \n$2.50, prompts > 200k tokens', '$10.00, prompts <= 200k tokens    \n$15.00, prompts > 200k') +
+  googleSection('gemini-embedding', '$0.15', '$0.15 per 1,000 characters') +
+  '## Notes {#notes}\n\nStandard prices exclude tax.\n';
 
 const ollamaRow = (name, input, cached, output) => `
           <tr>
@@ -119,17 +194,45 @@ test('Groq parser fails closed on layout changes', () => {
   assert.throws(() => parse('groq', '# Models\n\nNothing here'), /No Groq model price tables/);
 });
 
-test('Mistral parser reads token prices, ignores cached input and skips rows without an API name', () => {
+test('Mistral parser takes prices from the pricing page and API IDs from the linked model pages', () => {
   const rows = parse('mistral', MISTRAL);
   assert.deepEqual(rows.get('mistral-large-4'), { input: 0.7, output: 2.1 });
+  // The slug of the documentation page is not the API ID.
+  assert.deepEqual(rows.get('deepseek-v4-1-flash-1017'), { input: 0.3, output: 1.2 });
   assert.deepEqual(rows.get('ministral-3b-2512'), { input: 0.1, output: 0.1 });
-  assert.deepEqual(rows.get('codestral-2508'), { input: 0.3, output: 0.9 });
-  assert.ok(rows.get('mistral-ocr-4-1').unpriced);
+  assert.ok(rows.get('voxtral-small-2507').unpriced);
+  // No API ID (Magistral) or no output price (OCR, moderation): not catalogued. Aliases are not separate models.
   assert.equal(rows.size, 4);
-  assert.throws(() => parse('mistral', MISTRAL.replaceAll('| Model | API name | Price |', '| Model | ID | Price |')), /Unexpected Mistral table header/);
-  assert.throws(() => parse('mistral', MISTRAL.replace('`mistral-large-4`', 'mistral-large-4')), /Unrecognised Mistral table row/);
-  // A price that changes unit is no longer read as a per-token price.
-  assert.ok(parse('mistral', MISTRAL.replace('Output $2.1 /M Tokens', 'Output $2.1 /K Tokens')).get('mistral-large-4').unpriced);
+});
+
+test('Mistral parser fails closed on layout changes', () => {
+  assert.throws(() => parse('mistral', MISTRAL.replaceAll('| Model | Input |', '| Model | Price |')), /Unexpected Mistral table header/);
+  assert.throws(() => parse('mistral', MISTRAL.replace('(/models/mistral-large-4-0.md)', '')), /Unrecognised Mistral table row/);
+  assert.throws(() => parse('mistral', MISTRAL_PRICING), /Mistral model page missing: mistral-large-4-0/);
+  assert.throws(() => parse('mistral', MISTRAL.replaceAll('API model IDs', 'Model names')), /No API model IDs/);
+  assert.throws(() => parse('mistral', '# Pricing\n'), /No Mistral price tables/);
+  // A price that changes unit or currency is no longer read as a per-token price.
+  for (const cell of ['$2.1 (1.785€) /K Tokens', '$2.1 (1.785€)', '$2.1 (1.785£) /M Tokens']) {
+    assert.ok(parse('mistral', MISTRAL.replace('$2.1 (1.785€) /M Tokens', cell)).get('mistral-large-4').unpriced, cell);
+  }
+});
+
+test('the Mistral check also fetches the page of every model with an output price', async () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'prices-mistral-'));
+  mkdirSync(resolve(root, 'site/src/data/providers'), { recursive: true });
+  const source_url = pricePages.mistral.page_url;
+  writeFileSync(resolve(root, 'site/src/data/providers/mistral.json'), JSON.stringify({ id: 'mistral', status: 'archived', models: [
+    { id: 'mistral-large-4', pricing: { input_per_million: 0.7, output_per_million: 2.1, currency: 'USD', source_url } },
+  ] }));
+  const fetchImpl = async url => {
+    const slug = /\/models\/(.+)\.md$/.exec(url)?.[1];
+    return new Response(slug ? mistralPage(slug, MISTRAL_PAGES[slug]) : MISTRAL_PRICING, { headers: { 'Content-Type': 'text/markdown' } });
+  };
+  const { providers: [result] } = await checkPrices({ root, providerId: 'mistral', fetchImpl });
+  assert.equal(result.status, 'ok');
+  assert.equal(result.matched, 1);
+  assert.deepEqual(result.candidates.map(c => c.id), ['deepseek-v4-1-flash-1017', 'ministral-3b-2512']);
+  assert.deepEqual(result.fetched_urls, [pricePages.mistral.urls[0], ...Object.keys(MISTRAL_PAGES).map(s => `https://docs.mistral.ai/models/${s}.md`)]);
 });
 
 test('Google parser reads the Standard tab: plain, promotion, per-modality and context-tier cells', () => {
@@ -151,11 +254,21 @@ test('Google promotion switches to the later price after its last day', () => {
 });
 
 test('Google parser ignores non-Standard tabs and reports unexpected tables per model', () => {
-  const batchOnly = GOOGLE.replace('{% tab title="Standard" %}', '{% tab title="Flex" %}');
+  const batchOnly = GOOGLE.replace('\nStandard\n', '\nFlex\n');
   assert.match(parse('google-ai-studio', batchOnly).get('gemini-4-hydrogen').unpriced, /no Standard pricing tab/);
-  const header = GOOGLE.replace('* Paid Tier, per 1M tokens in USD', '* Paid Tier, per 1K tokens in USD');
+  const header = GOOGLE.replace('Paid Tier, per 1M tokens in USD', 'Paid Tier, per 1K tokens in USD');
   assert.match(parse('google-ai-studio', header).get('gemini-4-hydrogen').unpriced, /unexpected Standard table header/);
   assert.throws(() => parse('google-ai-studio', '# Pricing\n'), /No Gemini model sections/);
+});
+
+test('Google rows use the API ID line, not the heading anchor, and only the first ID of a shared section', () => {
+  const rows = parse('google-ai-studio', GOOGLE +
+    googleSection('gemini-robotics-preview', '$1.00', '$5.00', { anchor: 'gemini-robotics' }) +
+    googleSection('gemini-3.1-pro', '$2.00', '$12.00', { line: '*[`gemini-3.1-pro`](/docs/models/gemini-3.1-pro) and\n[`gemini-3.1-pro-customtools`](/docs/models/gemini-3.1-pro#customtools)*' }));
+  assert.deepEqual(rows.get('gemini-robotics-preview'), { input: 1, output: 5 });
+  assert.ok(!rows.has('gemini-robotics'));
+  assert.deepEqual(rows.get('gemini-3.1-pro'), { input: 2, output: 12 });
+  assert.ok(!rows.has('gemini-3.1-pro-customtools'));
 });
 
 test('Ollama parser reads the model pricing table and skips off-peak rows', () => {
@@ -371,7 +484,7 @@ test('a Cohere card without prices never borrows the next card\'s prices', () =>
 });
 
 test('Google input and output promotions ending on different days are not merged into one row', () => {
-  const text = '# Pricing\n\n' + googleSection('gemini-x', '$1 through December 31, 2026.   \n  $2 starting January 1, 2027.', '$3 through November 30, 2026.   \n  $6 starting December 1, 2026.') +
+  const text = '# Pricing\n\n' + googleSection('gemini-x', '$1 through December 31, 2026.   \n$2 starting January 1, 2027.', '$3 through November 30, 2026.   \n$6 starting December 1, 2026.') +
     googleSection('gemini-4-hydrogen', '$1.50', '$7.50') + googleSection('gemini-3.5-flash-lite', '$0.30', '$2.50');
   assert.match(parse('google-ai-studio', text).get('gemini-x').unpriced, /different dates/);
 });

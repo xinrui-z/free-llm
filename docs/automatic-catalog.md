@@ -109,8 +109,8 @@ Cohere, SambaNova, Cerebras, Groq, Mistral, Google AI Studio and Ollama Cloud pu
 | SambaNova | `https://api.sambanova.ai/v1/models` (public JSON) | `pricing.prompt`/`pricing.completion` (USD per token) × 1,000,000; catalog cites `https://cloud.sambanova.ai/plans/pricing` |
 | Cerebras | `https://inference-docs.cerebras.ai/models/openai-oss.md`, `.../qwen-3.8-27b.md` | The `Model ID: ... Pricing: $X per million input tokens, $Y per million output tokens` summary line; catalog cites `https://www.cerebras.ai/pricing` |
 | Groq | `https://console.groq.com/docs/models.md` | `PRICE PER 1M TOKENS` cell `$X input$Y output`; `ContactSales` and per-hour/per-character rows are not token prices |
-| Mistral | `https://docs.mistral.ai/inference/pricing.md` | `Input $X /M Tokens` and `Output $Y /M Tokens`; cached input is ignored |
-| Google AI Studio | `https://aistudio.google.com/docs/pricing.md` | The paid tier of the **Standard** tab only. Promotions (`$X through <date>` / `$Y starting <date>`) give the promotional price and `valid_until` until that date, then the later price; per-modality cells use the text line; context-tier cells use the lower tier |
+| Mistral | `https://docs.mistral.ai/inference/pricing.md`, then the linked `https://docs.mistral.ai/models/<slug>.md` of every model with an output price | `Input` and `Output` columns, `$X (Y€) /M Tokens`; cached input and EUR are ignored. The API ID is the first entry of the model page's `API model IDs` line; models without one are skipped |
+| Google AI Studio | `https://aistudio.google.com/docs/pricing.md` | The paid tier of the **Standard** table only, under the API ID on the line below each model heading. Promotions (`$X through <date>` / `$Y starting <date>`) give the promotional price and `valid_until` until that date, then the later price; per-modality cells use the text line; context-tier cells use the lower tier |
 | Ollama Cloud | `https://ollama.com/pricing` | The `Model pricing` table (Model, Input, Cached input, Output); `(Off-Peak)` rows are ignored |
 
 Parsers fail closed: a changed table header, column count, unit statement or model cell blocks that provider (`⛔ blocked`) rather than producing prices, and a catalogued model whose price cell is in an unknown format is reported as not parsed. Fetches use the same transport rules as the catalog sync (no credentials, no redirects, timeouts, size cap) and also require the expected content type. Each report row records `page_sha256`.
@@ -135,6 +135,8 @@ npm run prices:check -- --write                          # apply to that JSON
 npm run prices:check -- --catalog-url https://<checker>  # report against a live /api/catalog
 npm run prices:check -- --provider groq --from page.md --date 2026-11-24   # offline replay
 ```
+
+For an offline replay of a provider that reads several pages (Cerebras, Mistral), `page.md` is those pages concatenated, for Mistral with the pricing page first.
 
 Reports are written to `.catalog-reports/prices/` (`report.json`, `report.md`). The exit status is 0 when every tracked price matches and there are no candidates, 1 when anything differs or needs review, and 2 when the check could not run (usage error, invalid ignore list, unreadable catalog or catalog API).
 

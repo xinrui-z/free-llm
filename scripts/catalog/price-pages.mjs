@@ -65,37 +65,54 @@ function parseGroq(text) {
 }
 
 // Mistral: https://docs.mistral.ai/inference/pricing.md
-// Tables: | Model | API name | Price |, API name in backticks, price segments joined with <br>.
-function parseMistral(text) {
-  const rows = new Map(), lines = text.split('\n');
-  let tables = 0;
+// Tables: | Model | Input | Cached input | Output |, price cells "$0.7 (0.595€) /M Tokens". The Model cell only links
+// to a model page (/models/<slug>.md) and a slug is not an API ID, so the page of every model with an output price
+// is read too (see `follow`): its "- **API model IDs:** `<id>`, `<alias>`" line lists the ID to use first.
+// Rows without an output price (OCR, transcription, embeddings) are not chat models and are skipped.
+const MISTRAL_MODEL_PAGE = /^Source: \/models\/(\S+)\s*$/m;
+
+function mistralRows(text) {
+  const found = [], lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
     if (!/^\|\s*Model\s*\|/.test(lines[i])) continue;
     const head = cells(lines[i]);
-    if (head.join('|') !== 'Model|API name|Price') throw new Error(`Unexpected Mistral table header: ${head.join(' | ')}`);
-    tables++;
+    if (head.join('|') !== 'Model|Input|Cached input|Output') throw new Error(`Unexpected Mistral table header: ${head.join(' | ')}`);
     for (i += 2; i < lines.length && lines[i].trim().startsWith('|'); i++) {
       const row = cells(lines[i]);
-      // Some listed models have no public API name or price (e.g. contact-only); they cannot be catalogued.
-      if (row.length === 3 && !row[1] && !row[2]) continue;
-      const id = /^`([^`]+)`$/.exec(row[1] ?? '')?.[1];
-      if (row.length !== 3 || !id) throw new Error(`Unrecognised Mistral table row: ${JSON.stringify(lines[i].slice(0, 120))}`);
-      const parts = row[2].split(/<br\s*\/?>/i).map(collapse);
-      const pick = label => {
-        const found = parts.map(p => new RegExp(`^${label} (\\$\\S+) /M Tokens$`).exec(p)).filter(Boolean);
-        return found.length === 1 ? dollars(found[0][1]) : null;
-      };
-      const input = pick('Input'), output = pick('Output');
-      addRow(rows, id, input != null && output != null ? { input, output } : { unpriced: row[2] || 'empty price cell' });
+      const slug = /^\[[^\]]+\]\(\/models\/([a-z0-9][a-z0-9.-]*)\.md\)$/.exec(row[0])?.[1];
+      if (row.length !== 4 || !slug) throw new Error(`Unrecognised Mistral table row: ${JSON.stringify(lines[i].slice(0, 120))}`);
+      if (row[3].startsWith('$')) found.push({ slug, input: row[1], output: row[3] });
     }
     i--;
   }
-  if (!tables || rows.size < 3) throw new Error('No Mistral price tables found');
+  if (found.length < 3) throw new Error('No Mistral price tables found');
+  return found;
+}
+
+const followMistral = text => [...new Set(mistralRows(text).map(r => `https://docs.mistral.ai/models/${r.slug}.md`))];
+
+function parseMistral(text) {
+  // The pricing page comes first, followed by the model pages, each introduced by its "Source: /models/<slug>" line.
+  const [pricing, ...rest] = text.split(new RegExp(MISTRAL_MODEL_PAGE, 'gm'));
+  const pages = new Map();
+  for (let i = 0; i < rest.length; i += 2) pages.set(rest[i], rest[i + 1]);
+  const price = cell => dollars(/^(\$\S+)(?: \([\d.]+€\))? \/M Tokens$/.exec(cell)?.[1] ?? '');
+  const rows = new Map();
+  for (const { slug, input: inputCell, output: outputCell } of mistralRows(pricing)) {
+    if (!pages.has(slug)) throw new Error(`Mistral model page missing: ${slug}`);
+    // Retired models have no API ID on their page; they cannot be catalogued.
+    const id = /^- \*\*API model IDs:\*\* `([^`]+)`/m.exec(pages.get(slug))?.[1];
+    if (!id) continue;
+    const input = price(inputCell), output = price(outputCell);
+    addRow(rows, id, input != null && output != null ? { input, output } : { unpriced: `input ${inputCell}, output ${outputCell}` });
+  }
+  if (rows.size < 3) throw new Error('No API model IDs found on the Mistral model pages');
   return { rows };
 }
 
-// Google AI Studio: https://aistudio.google.com/docs/pricing.md (Markdoc). Each model is a
-// "## Name {% id="<id>" %}" section whose "Standard" tab holds a table of "* " items separated by "---".
+// Google AI Studio: https://aistudio.google.com/docs/pricing.md. Each model is a "## Name {#anchor}" section with a
+// "*[`<id>`](/docs/models/...)*" line (the anchor is not always the API ID; the first ID is used when a section covers
+// several models) and one HTML table per tab, each introduced by a line holding only the tab name ("Standard").
 // Only the Standard paid-tier text price is read: batch/flex/priority tabs, caching and audio rates are ignored.
 function googleCell(cell, date) {
   const lines = cell.split('\n').map(collapse).filter(Boolean);
@@ -126,17 +143,15 @@ function googleCell(cell, date) {
 
 function parseGoogle(text, { date }) {
   const rows = new Map();
-  const headings = [...text.matchAll(/^## .*\{% id="([^"]+)" %\}\s*$/gm)];
-  for (let h = 0; h < headings.length; h++) {
-    const id = headings[h][1];
-    if (!id.startsWith('gemini-')) continue;
-    const section = text.slice(headings[h].index, h + 1 < headings.length ? headings[h + 1].index : undefined);
-    const start = section.indexOf('{% tab title="Standard" %}');
-    if (start < 0) { addRow(rows, id, { unpriced: 'no Standard pricing tab' }); continue; }
-    const table = section.slice(start, section.indexOf('{% /table %}', start));
-    const items = table.split(/\n\s*---\s*\n/).map(block => block.split(/^\s*\* /m).slice(1).map(s => s.trim()));
+  for (const section of text.split(/^(?=## )/m).slice(1)) {
+    const id = /^\*\[`([^`]+)`\]\(/m.exec(section)?.[1];
+    if (!id?.startsWith('gemini-')) continue;
+    const table = /^Standard[ \t]*\n\s*<table>([\s\S]*?)<\/table>/m.exec(section)?.[1];
+    if (!table) { addRow(rows, id, { unpriced: 'no Standard pricing tab' }); continue; }
+    const items = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+      .map(tr => [...tr[1].matchAll(/<(t[hd])>([\s\S]*?)<\/\1>/g)].map(cell => cell[2].trim()));
     const head = items[0] ?? [];
-    if (head[0] !== 'Feature' || !/^Paid Tier, per 1M tokens in USD$/.test(head[2] ?? '')) {
+    if (head.length !== 3 || head[0] !== 'Feature' || head[2] !== 'Paid Tier, per 1M tokens in USD') {
       addRow(rows, id, { unpriced: `unexpected Standard table header: ${head.join(' | ').slice(0, 80)}` });
       continue;
     }
@@ -258,13 +273,14 @@ function parseCerebras(text) {
 }
 
 // Each entry: page_url is what catalog source_url values should cite; urls are fetched (concatenated with a
-// newline when there are several) and passed to parse.
+// newline when there are several) and passed to parse. follow(text), when present, returns further pages to fetch
+// that the first ones link to; they are appended in the same way before parsing.
 export const pricePages = {
   cohere: { urls: ['https://cohere.com/pricing'], page_url: 'https://cohere.com/pricing', contentTypes: ['text/html'], parse: parseCohere },
   sambanova: { urls: ['https://api.sambanova.ai/v1/models'], page_url: 'https://cloud.sambanova.ai/plans/pricing', contentTypes: ['application/json'], parse: parseSambaNova },
   cerebras: { urls: ['https://inference-docs.cerebras.ai/models/openai-oss.md', 'https://inference-docs.cerebras.ai/models/qwen-3.8-27b.md'], page_url: 'https://www.cerebras.ai/pricing', contentTypes: ['text/markdown', 'text/plain'], parse: parseCerebras },
   groq: { urls: ['https://console.groq.com/docs/models.md'], page_url: 'https://console.groq.com/docs/models', contentTypes: ['text/markdown', 'text/plain'], parse: parseGroq },
-  mistral: { urls: ['https://docs.mistral.ai/inference/pricing.md'], page_url: 'https://docs.mistral.ai/inference/pricing', contentTypes: ['text/markdown', 'text/plain'], parse: parseMistral },
+  mistral: { urls: ['https://docs.mistral.ai/inference/pricing.md'], page_url: 'https://docs.mistral.ai/inference/pricing', contentTypes: ['text/markdown', 'text/plain'], follow: followMistral, parse: parseMistral },
   'google-ai-studio': { urls: ['https://aistudio.google.com/docs/pricing.md'], page_url: 'https://aistudio.google.com/docs/pricing', contentTypes: ['text/markdown', 'text/plain'], parse: parseGoogle },
   'ollama-cloud': { urls: ['https://ollama.com/pricing'], page_url: 'https://ollama.com/pricing', contentTypes: ['text/html'], parse: parseOllama },
 };

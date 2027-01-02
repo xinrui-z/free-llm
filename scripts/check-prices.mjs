@@ -64,14 +64,21 @@ export async function checkPrices({ root = ROOT, providerId, from, date = new Da
     const provider = providers.find(p => p?.id === id);
     if (!provider) return { provider_id: id, status: 'blocked', error: 'Provider is not in the catalog', page_url: page.page_url };
     try {
-      const text = from ? readFileSync(resolve(from), 'utf8') : (await Promise.all(page.urls.map(url =>
-        fetchText(url, fetchImpl, undefined, { accept: page.contentTypes.join(', '), contentTypes: page.contentTypes, label: `Pricing page ${url}` })))).join('\n');
+      const load = urls => Promise.all(urls.map(url =>
+        fetchText(url, fetchImpl, undefined, { accept: page.contentTypes.join(', '), contentTypes: page.contentTypes, label: `Pricing page ${url}` })));
+      const urls = from ? [] : [...page.urls];
+      let text = from ? readFileSync(resolve(from), 'utf8') : (await load(urls)).join('\n');
+      if (!from && page.follow) {
+        const linked = page.follow(text);
+        text = [text, ...await load(linked)].join('\n');
+        urls.push(...linked);
+      }
       const parsed = page.parse(text, { date });
       const { candidates: all, ...diff } = comparePrices(provider, parsed, page);
       const ignore = ignoredBy[id] ?? {};
       const candidates = all.filter(c => !Object.hasOwn(ignore, c.id)).map(c => ({ ...c, entry: candidateEntry(c, page, date) }));
       const drift = diff.changed.length || diff.unpriced.length || diff.missing.length || diff.source_url.length;
-      return { provider_id: id, provider_status: provider.status, status: drift ? 'drift' : 'ok', page_url: page.page_url, fetched_urls: from ? [] : page.urls,
+      return { provider_id: id, provider_status: provider.status, status: drift ? 'drift' : 'ok', page_url: page.page_url, fetched_urls: urls,
         page_sha256: createHash('sha256').update(text).digest('hex'), page_models: parsed.rows.size, ...diff,
         candidates, ignored: all.filter(c => Object.hasOwn(ignore, c.id)).map(c => c.id) };
     } catch (error) {
